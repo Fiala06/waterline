@@ -301,6 +301,12 @@ test('a Shelly with a temperature probe is read like any other device', async ({
 	await page.getByRole('button', { name: 'Find sensors' }).click();
 	await expect(page.getByText(`✕ shellyplugusg4-bare-${info.project.name} answered, but reports no sensors.`)).toBeVisible();
 
+	// a Pill's probe isn't in its status, only among its components: found all the same
+	await page.getByLabel('Device address').fill(`${origin}/dev/shelly/pill-${info.project.name}`);
+	await page.getByRole('button', { name: 'Find sensors' }).click();
+	await expect(page.getByRole('heading', { name: `✓ Found shellyplugusg4-pill-${info.project.name} · 1 sensor` })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'Temperature 23.2 °C' })).toBeChecked();
+
 	await page.getByLabel('Device address').fill(`${origin}/dev/shelly/probe-${info.project.name}`);
 	await page.getByRole('button', { name: 'Find sensors' }).click();
 	await expect(page.getByRole('heading', { name: `✓ Found ${name} · 3 sensors` })).toBeVisible();

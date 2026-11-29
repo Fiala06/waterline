@@ -14,7 +14,9 @@ import type { RequestHandler } from './$types';
 // doser's plug set up in the Shelly app is. One named probe-… is a Shelly
 // with sensors on it, for Read a device (Settings › Sensors): a probe in the
 // water named in the Shelly app, a second with nothing plugged in, and the
-// air's humidity.
+// air's humidity. One named pill-… is a Pill set to read DS18B20 probes: its
+// one probe is "temperature:200", which its status leaves out and only
+// Shelly.GetComponents lists.
 interface Plug {
 	on: boolean;
 	hooks: { id: number; cid: number; enable: boolean; event: string; name: string; urls: string[] }[];
@@ -67,6 +69,11 @@ function call(p: Plug, realm: string, method: string, params: Record<string, unk
 			};
 		case 'Shelly.GetConfig':
 			return { 'switch:0': { id: 0, name: null }, ...(realm.includes('-probe-') ? { 'temperature:100': { id: 100, name: 'Tank probe' }, 'temperature:101': { id: 101, name: null }, 'humidity:100': { id: 100, name: null } } : {}) };
+		case 'Shelly.GetComponents': {
+			const include = Array.isArray(params.include) ? params.include : typeof params.include === 'string' ? [params.include] : [];
+			const components = realm.includes('-pill-') ? [{ key: 'temperature:200', ...(include.includes('status') ? { status: { id: 200, tC: 23.2, tF: 73.8 } } : {}), ...(include.includes('config') ? { config: { id: 200, name: null, report_thr_C: 1, offset_C: 0 } } : {}) }] : [];
+			return { components, cfg_rev: 30, offset: 0, total: components.length };
+		}
 		case 'Switch.GetStatus':
 			return { id: 0, source: 'init', output: p.on, apower: p.on ? 3.1 : 0, voltage: 120.4, current: p.on ? 0.03 : 0 };
 		case 'Switch.GetConfig':

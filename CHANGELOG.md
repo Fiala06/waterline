@@ -11,6 +11,10 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+## 1.24.4 · 2026-11-29
+
+- **A Shelly Pill's temperature probes are found.** Find sensors said a Pill "answered, but reports no sensors" even with a probe plugged in and showing in the Shelly app: the Pill lists its probes in a different place from other Shellys. Waterline looks there too now, so the probe shows up to tick and is read every 5 minutes like any other: [Settings › Sensors › Read a device](/settings/sensors).
+
 ## 1.24.3 · 2026-11-29
 
 - **Devices on newer ESPHome are read again.** ESPHome 2026.8 changed how a device names its sensors, by their names instead of short ids, so Find sensors said a device on that firmware "reports no sensors", and a device already added would have stopped answering once its firmware was updated. Both are read now: new and older firmware are found alike, sensors with spaces or accents in their names and those on a sub-device included, and a device you added earlier keeps being read after its update with nothing to set up again: [Settings › Sensors › Read a device](/settings/sensors).

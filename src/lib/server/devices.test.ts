@@ -436,7 +436,7 @@ describe('one device can’t hold a run up (#211)', () => {
 // ── A Shelly with a sensor on it, read through its own RPC API ──────────────
 
 /** A Shelly (Gen2 or later): POST /rpc, with its password when one is set. */
-function shelly(opts: { password?: string; status?: Record<string, unknown>; down?: boolean } = {}) {
+function shelly(opts: { password?: string; status?: Record<string, unknown>; down?: boolean; dynamic?: { key: string; status?: unknown; config?: unknown }[] } = {}) {
 	const calls: string[] = [];
 	const status = opts.status ?? { sys: {}, 'temperature:100': { id: 100, tC: 25.4, tF: 77.7 }, 'temperature:101': { id: 101, tC: null, tF: null }, 'humidity:100': { id: 100, rh: 48.5 } };
 	const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -449,8 +449,14 @@ function shelly(opts: { password?: string; status?: Record<string, unknown>; dow
 			const want = c && digestAuthorization({ realm: 'shellypill-1', nonce: 'n1' }, { username: 'admin', password: opts.password, method: 'POST', uri: '/rpc', cnonce: c.cnonce, nc: c.nc });
 			if (!auth || auth !== want) return new Response('', { status: 401, headers: { 'www-authenticate': 'Digest qop="auth", realm="shellypill-1", nonce="n1", algorithm=SHA-256' } });
 		}
-		const { method } = JSON.parse(String(init.body)) as { method: string };
+		const { method, params } = JSON.parse(String(init.body)) as { method: string; params: { offset?: number; include?: string[]; dynamic_only?: boolean } };
 		calls.push(method);
+		if (method === 'Shelly.GetComponents' && opts.dynamic && params.dynamic_only) {
+			// two to a page, as a device with many would page them
+			const offset = params.offset ?? 0;
+			const components = opts.dynamic.slice(offset, offset + 2).map((c) => ({ key: c.key, ...(params.include?.includes('status') ? { status: c.status } : {}), ...(params.include?.includes('config') ? { config: c.config } : {}) }));
+			return Response.json({ id: 1, result: { components, cfg_rev: 30, offset, total: opts.dynamic.length } });
+		}
 		const result = method === 'Shelly.GetDeviceInfo' ? { id: 'shellypill-1', name: null, gen: 3 } : method === 'Shelly.GetStatus' ? status : method === 'Shelly.GetConfig' ? { 'temperature:100': { id: 100, name: 'Tank probe' } } : null;
 		return result ? Response.json({ id: 1, result }) : Response.json({ id: 1, error: { code: 404, message: 'No handler' } }, { status: 404 });
 	}) as typeof fetch;
@@ -496,6 +502,33 @@ describe('a Shelly with sensors on it', () => {
 		await expect(discoverDevice('http://pill', null, shelly({ down: true }).fetcher, 200, false)).rejects.toThrow(
 			"Waterline couldn't read an ESPHome or Shelly device at http://pill. Check the address, that its web server is on, and its username and password if it has them."
 		);
+	});
+
+	it("finds and reads a Pill's probes, which its status leaves out", async () => {
+		// as a Pill set to Temperature (5x DS18B20) answers: nothing of the probe in Shelly.GetStatus, "temperature:200" in Shelly.GetComponents
+		const status = { ble: {}, bthome: {}, pill: {}, sys: { uptime: 2218 }, wifi: { sta_ip: '192.168.1.170' } };
+		const dynamic = [
+			{ key: 'bthomedevice:200', status: { id: 200 }, config: { id: 200, name: null } },
+			{ key: 'temperature:200', status: { id: 200, tC: 23.2, tF: 73.8 }, config: { id: 200, name: null } },
+			{ key: 'temperature:201', status: { id: 201, tC: 24.5, tF: 76.1 }, config: { id: 201, name: 'Sump' } }
+		];
+		const pill = shelly({ status, dynamic });
+		const found = await discoverDevice('http://pill', null, pill.fetcher, 200);
+		expect(found.sensors).toEqual([
+			{ objectId: 'temperature_200', name: 'Temperature 200', value: 23.2, unit: '°C', state: '23.2 °C' },
+			{ objectId: 'temperature_201', name: 'Sump', value: 24.5, unit: '°C', state: '24.5 °C' }
+		]);
+		// older firmware has no Shelly.GetComponents: what the status lists is still found
+		expect((await discoverDevice('http://pill', null, shelly().fetcher, 200)).sensors).toHaveLength(3);
+
+		const row = createDevicePoll(user.id, { tankId: tank.id, name: 'Pill 200', url: 'http://pill', kind: 'shelly', sensors: [{ objectId: 'temperature_201', name: 'Sump', parameter: 'temp', unit: '°C' }], auth: null });
+		pill.calls.length = 0;
+		expect(await pollDevice(row.id, pill.fetcher, Date.parse('2026-11-29T18:00:00Z'))).toEqual({ ok: true, stored: 1, error: null });
+		expect(pill.calls).toEqual(['Shelly.GetStatus', 'Shelly.GetComponents', 'Shelly.GetComponents']);
+		expect(latestSamples(tank.id).get(temp.id)).toMatchObject({ value: 24.5, source: 'Pill 200' });
+		// the probe unplugged and taken off the Pill
+		expect(await pollDevice(row.id, shelly({ status, dynamic: dynamic.slice(0, 2) }).fetcher, Date.parse('2026-11-29T18:05:00Z'))).toMatchObject({ ok: false, error: 'The device has no sensor "Sump" any more.' });
+		removeDevicePoll(user.id, row.id);
 	});
 
 	it('stores what its mapped sensors report from one answer, and skips a probe with no value', async () => {

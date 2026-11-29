@@ -10,7 +10,8 @@
 // "sensor/<device>/<name>" on a sub-device, read at that path URL-encoded);
 // 2026.1.3 to 2026.8 sent the first with the second beside it as name_id.
 // A Shelly (Gen2 or later) with a temperature or humidity sensor on it is read
-// the same way through its own RPC API: Shelly.GetStatus lists what it has.
+// the same way through its own RPC API: Shelly.GetStatus lists what it has,
+// and Shelly.GetComponents the ones made as peripherals are set up (a Pill's probes).
 // DEVICE_POLLING=off hides the feature and stops the reading.
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
@@ -354,6 +355,32 @@ function shellyProblem(e: unknown, url: string, detail: boolean): Error {
 	return new Error(general(url, 'shelly'));
 }
 
+/**
+ * A Shelly's components that its status leaves out: the ones it makes as
+ * peripherals are set up (ids from 200, like a Pill's DS18B20 probes,
+ * "temperature:200") are listed by Shelly.GetComponents alone, a page at a
+ * time. As { status, config } keyed like Shelly.GetStatus's. Nothing from
+ * firmware without the method.
+ */
+async function shellyDynamic(base: string, password: string | null, fetcher: typeof fetch, include: ('status' | 'config')[]): Promise<{ status: Record<string, unknown>; config: Record<string, unknown> }> {
+	const out = { status: {} as Record<string, unknown>, config: {} as Record<string, unknown> };
+	let offset = 0;
+	// a few pages hold far more sensors than a device is read for
+	for (let page = 0; page < 8; page++) {
+		const r = await shellyRpc(base, 'Shelly.GetComponents', { dynamic_only: true, include, offset }, password, fetcher).catch(() => null);
+		const list = Array.isArray(r?.components) ? (r.components as unknown[]) : [];
+		for (const c of list) {
+			if (!c || typeof c !== 'object' || typeof (c as { key?: unknown }).key !== 'string') continue;
+			const { key, status, config } = c as { key: string; status?: unknown; config?: unknown };
+			if (status !== undefined) out.status[key] = status;
+			if (config !== undefined) out.config[key] = config;
+		}
+		offset += list.length;
+		if (!list.length || typeof r?.total !== 'number' || offset >= r.total) break;
+	}
+	return out;
+}
+
 /** A Shelly's name and sensors, from its RPC API. Throws shelly.ts's PlugError when it isn't one or can't be read. */
 async function discoverShelly(base: string, auth: DeviceAuth | null, fetcher: typeof fetch): Promise<{ title: string | null; sensors: FoundSensor[] }> {
 	const password = auth?.password || null;
@@ -362,8 +389,9 @@ async function discoverShelly(base: string, auth: DeviceAuth | null, fetcher: ty
 	const status = await shellyRpc(base, 'Shelly.GetStatus', {}, password, fetcher);
 	// the names are a nicety: without them the sensors are still found
 	const config = await shellyRpc(base, 'Shelly.GetConfig', {}, password, fetcher).catch(() => ({}));
+	const dynamic = await shellyDynamic(base, password, fetcher, ['status', 'config']);
 	const name = typeof info.name === 'string' && info.name.trim() ? info.name.trim() : info.id;
-	return { title: name.slice(0, 60), sensors: shellySensors(status, config) };
+	return { title: name.slice(0, 60), sensors: shellySensors({ ...dynamic.status, ...status }, { ...dynamic.config, ...config }) };
 }
 
 /**
@@ -392,7 +420,10 @@ async function readShelly(row: DevicePoll, auth: DeviceAuth | null, fetcher: typ
 	const out: Reading = { samples: [], problems: [] };
 	let found: Map<string, FoundSensor>;
 	try {
-		found = new Map(shellySensors(await shellyRpc(row.url, 'Shelly.GetStatus', {}, auth?.password || null, fetcher)).map((s) => [s.objectId, s]));
+		const password = auth?.password || null;
+		found = new Map(shellySensors(await shellyRpc(row.url, 'Shelly.GetStatus', {}, password, fetcher)).map((s) => [s.objectId, s]));
+		// a sensor the status leaves out is one made as a peripheral was set up: asked for apart
+		if (row.sensors.some((s) => !found.has(s.objectId))) for (const s of shellySensors((await shellyDynamic(row.url, password, fetcher, ['status'])).status)) if (!found.has(s.objectId)) found.set(s.objectId, s);
 	} catch (e) {
 		out.problems.push(shellyProblem(e, row.url, detail).message);
 		return out;
