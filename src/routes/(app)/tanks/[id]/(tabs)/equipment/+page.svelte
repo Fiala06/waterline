@@ -71,6 +71,9 @@
 						<!-- a doser's dose (#196): when the next is, and what it is -->
 						<div class="sched"><span class="on-now" class:off={d.paused}>{d.paused ? '○ Paused' : `● ${d.next}`}</span><span class="sched-label">{d.label}{d.last ? ` · ${d.last}` : ''}</span></div>
 					{/each}
+					<!-- a doser's pump (#371): its rate, or a prompt to calibrate it -->
+					{#if e.pump?.line}<div class="meta">{e.pump.line}</div>
+					{:else if e.pump}<a class="service status-warn cal" href={e.pump.href}>▲ Not calibrated · Calibrate ›</a>{/if}
 					{#if e.service}<div class="service status-{e.service.level}">{e.service.text}</div>{/if}
 					{#if e.refill?.low}<div class="service status-warn">{e.refill.low}</div>{/if}
 					{#if meta(e)}<div class="meta">{meta(e)}</div>{/if}
@@ -470,6 +473,14 @@
 	.service {
 		font-size: 13px;
 		font-weight: 800;
+	}
+	/* a doser not calibrated (#371): the prompt is a link, tall enough to tap */
+	.cal {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		margin: -12px 0;
+		align-self: flex-start;
 	}
 	.service + .meta {
 		margin-top: -6px;

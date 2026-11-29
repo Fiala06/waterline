@@ -16,7 +16,7 @@ import {
   type SpecField,
 } from "$lib/equipment";
 import { normalizeBarcode } from "$lib/barcode";
-import { MAX_DOSES, MAX_SECONDS } from "$lib/dosers";
+import { doseFromAmount, doseFromSeconds, MAX_DOSES, MAX_SECONDS, rateText } from "$lib/dosers";
 import { parseWeekdays, WEEKDAYS } from "$lib/tasks";
 import { addDays, dateInZone, isDate, isTime, todayInZone } from "$lib/time";
 import { formatNumber } from "$lib/units";
@@ -117,7 +117,7 @@ export function doseFormRows(e: Equipment | null): DoseFormRow[] {
     return {
       id: d.id,
       product: d.product,
-      amount: formatNumber(d.amountMl, 2),
+      amount: formatNumber(d.amountMl, 3),
       at: d.at,
       seconds: d.seconds ? String(d.seconds) : "",
       weekdays: days.length ? days : WEEKDAYS.map((w) => w.day),
@@ -171,6 +171,8 @@ export function equipmentFormValues(e: Equipment | null, user: User) {
     rampMin: schedule?.rampMin ? String(schedule.rampMin) : "0",
     // a doser's doses (#196)
     doses: doseFormRows(e),
+    // its pump's rate (#371), mL a minute, once calibrated: amount and run time follow each other
+    rate: e?.type === "doser" ? (e.flowMlPerMin ?? null) : null,
   };
 }
 
@@ -183,6 +185,10 @@ export function equipmentFormValues(e: Equipment | null, user: User) {
 export function parseDosesForm(
   form: FormData,
   errors: Record<string, string>,
+  /** the pump's calibrated rate (#371), mL a minute: amount and run time are then one thing */
+  rate: number | null = null,
+  /** the doses it has, to tell which of the two the keeper changed */
+  prev: { id: string; amountMl: number; seconds: number | null }[] = [],
 ): DoseInput[] | undefined {
   if (!form.has("doses")) return undefined;
   const out: DoseInput[] = [];
@@ -197,7 +203,9 @@ export function parseDosesForm(
     const amount = num(form, key("amount"));
     const days = parseWeekdays(form.getAll(key("wd")).map(String).join(","));
     if (!product) errors[key("product")] = "Enter the product it doses.";
-    if (amount == null || amount <= 0) errors[key("amount")] = "Enter how much, in mL.";
+    // calibrated: a run time alone is enough, the amount follows from it
+    const fromRunOnly = !!rate && !amountRaw && !!secondsRaw;
+    if (!fromRunOnly && (amount == null || amount <= 0)) errors[key("amount")] = "Enter how much, in mL.";
     if (!isTime(at)) errors[key("at")] = "Pick a time.";
     let seconds: number | null = null;
     if (secondsRaw) {
@@ -206,10 +214,29 @@ export function parseDosesForm(
       else seconds = n;
     }
     if (!days.length) errors[key("wd")] = "Pick at least one day.";
+    const id = optStr(form, key("id"), 64);
+    let amountMl = amount ?? 0;
+    if (rate && !errors[key("amount")] && !errors[key("seconds")]) {
+      // one source of truth (#371): the field the keeper changed leads (the form says which; without
+      // scripts, the one that differs from what was kept), and the other is worked out from the rate
+      const was = prev.find((d) => d.id === id);
+      const by = str(form, key("by"));
+      const amountSame = !!was && amountRaw === formatNumber(was.amountMl, 3);
+      const secondsSame = !!was && seconds === was.seconds;
+      if (was && amountSame && secondsSame) {
+        amountMl = was.amountMl;
+      } else {
+        const lead = fromRunOnly || (seconds != null && (by === "seconds" || (by !== "amount" && amountSame && !secondsSame))) ? "seconds" : "amount";
+        const linked = lead === "seconds" ? doseFromSeconds(seconds!, rate) : doseFromAmount(amountMl, rate);
+        if (linked.seconds > MAX_SECONDS) errors[key("amount")] = `At ${rateText(rate)} that's a run of over ${MAX_SECONDS / 60} minutes.`;
+        amountMl = linked.amountMl;
+        seconds = linked.seconds;
+      }
+    }
     out.push({
-      id: optStr(form, key("id"), 64),
+      id,
       product,
-      amountMl: amount ?? 0,
+      amountMl,
       at,
       seconds,
       weekdays: days.length === 7 ? null : days.join(","),
@@ -288,7 +315,12 @@ function parse(form: FormData, user: User, before: Equipment | null) {
   if (installedAt && !isDate(installedAt)) errors.installedAt = "Pick a date.";
   const schedule = parseScheduleForm(form, errors);
   // a doser's doses (#196); another type keeps none
-  const doses = type === "doser" ? parseDosesForm(form, errors) : before?.type === "doser" ? [] : undefined;
+  const doses =
+    type === "doser"
+      ? parseDosesForm(form, errors, before?.type === "doser" ? before.flowMlPerMin : null, before?.type === "doser" ? listDoses(before.id) : [])
+      : before?.type === "doser"
+        ? []
+        : undefined;
   const input: EquipmentInput = {
     type,
     brand: optStr(form, "brand", 60),

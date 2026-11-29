@@ -1,5 +1,6 @@
 import { error } from "@sveltejs/kit";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { rateText } from "$lib/dosers";
 import { EQUIPMENT_TYPE_LABEL, serviceDueText } from "$lib/equipment";
 import { eventTitle } from "$lib/events";
 import { fmtMoney, fmtSums } from "$lib/money";
@@ -113,6 +114,11 @@ export const load: PageServerLoad = ({ locals, params }) => {
               const s = refillStats(refillsOf(e).map((r) => dateInZone(r.occurredAt, user.timeZone)));
               return { href: `/tanks/${e.tankId}/equipment/${e.id}/refills`, line: refillLine(s), due: refillDue(s, today) };
             })()
+          : null,
+      // a doser's pump (#371): its rate and the day it was calibrated, or a prompt to; the owner's
+      pump:
+        e.type === "doser" && !e.removedAt && roleOn(user.id, getTank(user.id, e.tankId)) === "owner"
+          ? { href: `/tanks/${e.tankId}/equipment/${e.id}/calibrate`, rate: e.flowMlPerMin ? rateText(e.flowMlPerMin) : null, on: e.calibratedAt ? fmtDate(e.calibratedAt) : null }
           : null,
       // a doser (#196): the doses it logged
       doses:

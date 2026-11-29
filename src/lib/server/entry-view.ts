@@ -130,7 +130,10 @@ export function eventView(user: User, id: string): EntryView {
 				rows.push({ label: 'By', value: item ? `${equipmentName(item)} · doser` : 'the doser', ...(item ? { href: `/tanks/${e.tankId}/equipment/${item.id}` } : {}) });
 			}
 			// a run its smart plug reported (#205): how long the pump ran
-			add('Ran for', typeof d.seconds === 'number' ? `${runText(d.seconds)} · reported by its plug` : null);
+			add('Ran for', typeof d.seconds === 'number' ? `${runText(d.seconds)}${d.by === 'plug' ? ' · reported by its plug' : ''}` : null);
+			// a calibrated doser (#371): the amount is that run at the pump's rate
+			add('Pump rate', typeof d.rate === 'number' ? `${d.rate} mL/min` : null);
+			add('Recalculated', typeof d.rate === 'number' && 'amount_was' in d ? `was ${typeof d.amount_was === 'number' ? `${formatNumber(d.amount_was, 2)} ${d.unit ?? ''}` : 'no amount'}` : null);
 			break;
 		}
 		case 'feeding':
@@ -147,7 +150,7 @@ export function eventView(user: User, id: string): EntryView {
 			add('Status', labelOf(LIVESTOCK_STATUS, d.status));
 			break;
 		case 'equipment': {
-			add('Change', d.action === 'refilled' ? 'Refilled' : labelOf(EQUIPMENT_ACTIONS, d.action));
+			add('Change', d.action === 'refilled' ? 'Refilled' : d.action === 'calibrated' ? 'Calibrated' : d.action === 'recalculated' ? 'Past doses recalculated' : labelOf(EQUIPMENT_ACTIONS, d.action));
 			add('Item', d.item);
 			// what an adjustment changed: each setting, before → after
 			if (d.changes && typeof d.changes === 'object')
@@ -160,6 +163,12 @@ export function eventView(user: User, id: string): EntryView {
 			const item = rows.find((r) => r.label === 'Item');
 			if (eid && item && db.select({ id: equipment.id }).from(equipment).where(and(eq(equipment.id, eid), eq(equipment.tankId, e.tankId))).get())
 				item.href = `/tanks/${e.tankId}/equipment/${eid}`;
+			// a doser's past doses recalculated at its rate (#371)
+			if (d.action === 'recalculated') {
+				add('Entries', d.count);
+				add('Pump rate', typeof d.rate === 'number' ? `${d.rate} mL/min` : null);
+				add('Days', typeof d.from === 'string' && typeof d.to === 'string' ? `${fmtDate(d.from)} – ${fmtDate(d.to)}` : null);
+			}
 			add('Why', d.reasons);
 			break;
 		}

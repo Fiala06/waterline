@@ -15,7 +15,7 @@ import { formatNumber, toDisplay, unitLabel } from '$lib/units';
 import { EVENT_CATEGORIES, type User } from './db/schema';
 import { tankNotes } from './trends';
 import { eventsSince, latestReadings, testsSince } from './logs';
-import { dosesLabel } from '$lib/dosers';
+import { dosesLabel, rateText } from '$lib/dosers';
 import { dosesByEquipment } from './dosers';
 import { listEquipment, listLivestock, listPar, listPlants, scheduledItems } from './specs';
 import { careLine, tankTargets, tankWarnings } from '$lib/care';
@@ -248,6 +248,8 @@ export function tankSummary(user: User, tankId: string, days: number, now = new 
 						e.schedule ? `runs ${scheduleLabel(e.schedule)}` : null,
 						// a doser (#196): what it puts in on its own, logged in the care log at its time
 						e.type === 'doser' ? `doses ${dosesLabel(doses.get(e.id) ?? [])}` : null,
+						// its pump (#371): calibrated, a dose is its run time at this rate; not, the amount is as typed
+						e.type === 'doser' ? (e.flowMlPerMin ? `pump ${rateText(e.flowMlPerMin)}${e.calibratedAt ? `, calibrated ${e.calibratedAt}` : ''} (doses are run time × rate)` : 'pump not calibrated (dose amounts are as typed, not measured)') : null,
 						e.installedAt ? `since ${e.installedAt}` : null,
 						e.lastServicedAt ? `last serviced ${day(e.lastServicedAt)}` : null,
 						e.notes ? `note: "${cell(e.notes)}"` : null

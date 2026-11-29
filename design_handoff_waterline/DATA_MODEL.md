@@ -168,14 +168,22 @@ equipment        id, tank_id, type(filter|heater|light|co2|pump|skimmer|doser|ot
                  installed_at?, last_serviced_at?, notes?, removed_at?, paused_at? (switched off
                  for a while on purpose, until Resume: in Needs attention meanwhile), barcode? (the product
                  barcode it was scanned from, as a GTIN), refill_alert (a CO₂ cylinder: an alert when it's
-                 likely running low, from its refills; off until turned on), import_id?, created_at
+                 likely running low, from its refills; off until turned on), flow_ml_per_min? (#371: a
+                 doser's pump rate, mL a minute, from a timed run the keeper measured; null until
+                 calibrated), calibrated_at? (YYYY-MM-DD, the keeper's day), import_id?, created_at
 auto_doses       id, tank_id, equipment_id (a doser), product, amount_ml, at ("HH:MM" in the
                  owner's time zone), seconds? (how long the pump runs), weekdays? ("1,3,5";
                  null is every day), paused, last_logged_on? (YYYY-MM-DD: the day of the last
                  dose Waterline logged, so a day's dose is logged once and one set up after its
                  time starts tomorrow), position, created_at (#196: what a doser doses on its
                  own; the scheduler logs each in History at its time as a dosing entry with
-                 auto: true, and the doser's page and the Equipment tab show them)
+                 auto: true, and the doser's page and the Equipment tab show them; on a
+                 calibrated doser (#371) seconds is always set and amount_ml is what that run
+                 delivers at the pump's rate: seconds × flow_ml_per_min ÷ 60. Such an entry also
+                 has seconds and rate (mL/min), and amount_was once the keeper recalculated it.
+                 Equipment events: calibrated {rate, rate_was, changes, doses?, list?} and
+                 recalculated {count, rate, from, to}; a doses event keeps list [{dose_id,
+                 product, amountMl, at, seconds}], what the doser was set to then)
 par_readings     id, tank_id, spot, x, y (0–100 across and front to back), value (µmol/m²/s),
                  note?, measured_at, created_at
 livestock        id, tank_id, kind(fish|invert|coral), common_name, scientific_name?,

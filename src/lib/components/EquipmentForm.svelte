@@ -8,11 +8,11 @@
 	import DayTimeline from '$lib/components/DayTimeline.svelte';
 	import FormBar from '$lib/components/FormBar.svelte';
 	import WeekdayPicker from '$lib/components/WeekdayPicker.svelte';
-	import { MAX_DOSES } from '$lib/dosers';
+	import { deliveredMl, MAX_DOSES, rateText, runSeconds } from '$lib/dosers';
 	import { DEFAULT_SERVICE, EQUIPMENT_TYPE_LABEL, EQUIPMENT_TYPES, hoursText, isCompletePeriod, MAX_PERIODS, RAMP_OPTIONS, SERVICE_CADENCES, SPEC_FIELDS, scheduleTotalHours, serviceVerb, specUnit, type EquipmentType } from '$lib/equipment';
 	import { WEEKDAYS } from '$lib/tasks';
 	import { isTime } from '$lib/time';
-	import type { UnitPrefs } from '$lib/units';
+	import { parseNumber, type UnitPrefs } from '$lib/units';
 
 	let {
 		mode,
@@ -45,6 +45,8 @@
 			rampMin: string;
 			/** a doser's doses (#196): what it puts in, how much (mL), when and on which days */
 			doses: { id: string; product: string; amount: string; at: string; seconds: string; weekdays: number[]; paused: boolean }[];
+			/** a doser's pump rate (#371), mL a minute, once calibrated */
+			rate?: number | null;
 		};
 		errors?: Record<string, string>;
 		brands?: { brand: string; tankName: string }[];
@@ -64,6 +66,8 @@
 			cost: { total: string; rows: { id: string; what: string; day: string; amount: string; receipt: boolean }[]; addHref: string };
 			/** a doser (#196): the doses it logged, newest first */
 			doses?: { id: string; title: string; day: string }[] | null;
+			/** a doser's pump (#371): its rate and when it was calibrated, or a prompt to, and the page it's done on */
+			pump?: { href: string; rate: string | null; on: string | null } | null;
 			/** a CO₂ cylinder (#368): its last refill and how long a fill lasts, and the page refills are logged on */
 			refill?: { href: string; line: string | null; due: { text: string; level: 'ok' | 'warn' } | null } | null;
 			/** its smart plug (#203): its state, or a link to tie one; the owner's */
@@ -97,8 +101,39 @@
 	let periods = $state<{ on: string; off: string }[]>(untrack(() => (values.periods.length ? values.periods.map((p) => ({ ...p })) : [{ on: '08:00', off: '16:00' }])));
 	let rampMin = $state(untrack(() => values.rampMin));
 	// a doser's doses (#196): rows the keeper adds and removes; one to start with, blank and skipped if left so
-	const blankDose = () => ({ id: '', product: '', amount: '', at: '', seconds: '', weekdays: WEEKDAYS.map((w) => w.day), paused: false });
-	const doses = $state(untrack(() => (values.doses.length ? values.doses.map((d) => ({ ...d, weekdays: [...d.weekdays] })) : [blankDose()])));
+	const blankDose = () => ({ id: '', product: '', amount: '', at: '', seconds: '', weekdays: WEEKDAYS.map((w) => w.day), paused: false, by: '' });
+	const doses = $state(untrack(() => (values.doses.length ? values.doses.map((d) => ({ ...d, weekdays: [...d.weekdays], by: '' })) : [blankDose()])));
+	// calibrated (#371): a dose's amount and run time are one thing; the one changed leads, the other follows
+	const rate = $derived(type === 'doser' ? (values.rate ?? null) : null);
+	type DoseRow = (typeof doses)[number];
+	function amountTyped(d: DoseRow) {
+		if (!rate) return;
+		const ml = parseNumber(d.amount);
+		d.by = 'amount';
+		d.seconds = ml != null && ml > 0 ? String(runSeconds(ml, rate)) : '';
+	}
+	function secondsTyped(d: DoseRow) {
+		if (!rate) return;
+		const s = parseNumber(d.seconds);
+		d.by = 'seconds';
+		if (s != null && s >= 1) d.amount = String(deliveredMl(Math.round(s), rate));
+	}
+	/** Once the amount is left: what the whole-second run really delivers. */
+	function amountSet(d: DoseRow) {
+		const s = parseNumber(d.seconds);
+		if (!(rate && d.by === 'amount' && s != null && s >= 1)) return;
+		// from here the run is what's kept, so the amount shown is never worked back into another run
+		d.amount = String(deliveredMl(s, rate));
+		d.by = 'seconds';
+	}
+	/** "runs 14 s · delivers 0.51 mL", while the amount typed isn't what the run delivers yet */
+	const delivers = (d: DoseRow) => {
+		const s = parseNumber(d.seconds);
+		const ml = parseNumber(d.amount);
+		if (!rate || s == null || s < 1 || ml == null) return null;
+		const real = deliveredMl(Math.round(s), rate);
+		return real !== ml ? `A run is whole seconds: ${Math.round(s)} s delivers ${real} mL.` : null;
+	};
 	const doseMarks = $derived(type === 'doser' ? doses.filter((d) => isTime(d.at) && !d.paused).map((d) => d.at) : []);
 	const complete = $derived(periods.filter(isCompletePeriod));
 	const preview = $derived(runs === 'schedule' && complete.length ? { periods: complete, rampMin: type === 'light' ? Number(rampMin) || null : null } : null);
@@ -213,9 +248,17 @@
 			<fieldset class="field doses-set">
 				<legend class="label">Doses</legend>
 				<p class="hint">What it puts in on its own. Waterline logs each dose in History at its time, from the next one, and a dosing reminder for the same product is marked done by it.</p>
+				{#if rate}
+					<p class="hint">Calibrated at {rateText(rate)}: change the amount and the run time follows, or change the run time and the amount follows. The dose logged is what the run delivers.</p>
+				{:else if mode === 'edit' && about?.pump}
+					<p class="hint cal-prompt"><b class="status-warn">▲ Not calibrated</b> · The amount and the run time are typed apart, so the dose logged can differ from what the pump delivers. <a href={about.pump.href}>Calibrate the pump ›</a></p>
+				{:else if mode === 'new'}
+					<p class="hint">Once it's added, calibrate its pump from its page, and each dose's amount and run time stay in step.</p>
+				{/if}
 				{#each doses as d, i (i)}
 					<div class="dose">
 						<input type="hidden" name="dose.{i}.id" value={d.id} />
+						{#if rate}<input type="hidden" name="dose.{i}.by" value={d.by} />{/if}
 						<div class="dose-head">
 							<span class="kicker">Dose {i + 1}</span>
 							{#if doses.length > 1}
@@ -231,7 +274,7 @@
 							<div class="field">
 								<label class="label" for="dose-{i}-amount">Amount</label>
 								<div class="unit-input">
-									<input id="dose-{i}-amount" name="dose.{i}.amount" inputmode="decimal" bind:value={d.amount} placeholder="1" aria-invalid={!!errors[`dose.${i}.amount`]} />
+									<input id="dose-{i}-amount" name="dose.{i}.amount" inputmode="decimal" bind:value={d.amount} oninput={() => amountTyped(d)} onchange={() => amountSet(d)} placeholder="1" aria-invalid={!!errors[`dose.${i}.amount`]} />
 									<span class="unit">mL</span>
 								</div>
 								{#if errors[`dose.${i}.amount`]}<span class="error-text">✕ {errors[`dose.${i}.amount`]}</span>{/if}
@@ -244,12 +287,13 @@
 							<div class="field">
 								<label class="label" for="dose-{i}-seconds">Runs for</label>
 								<div class="unit-input">
-									<input id="dose-{i}-seconds" name="dose.{i}.seconds" inputmode="numeric" bind:value={d.seconds} placeholder="30" aria-invalid={!!errors[`dose.${i}.seconds`]} />
+									<input id="dose-{i}-seconds" name="dose.{i}.seconds" inputmode="numeric" bind:value={d.seconds} oninput={() => secondsTyped(d)} placeholder="30" aria-invalid={!!errors[`dose.${i}.seconds`]} />
 									<span class="unit">s</span>
 								</div>
 								{#if errors[`dose.${i}.seconds`]}<span class="error-text">✕ {errors[`dose.${i}.seconds`]}</span>{/if}
 							</div>
 						</div>
+						{#if delivers(d)}<span class="hint" aria-live="polite">{delivers(d)}</span>{/if}
 						<!-- a group, not a fieldset: nested in one, a fieldset shrinks to its content and the chips pile up -->
 						<div class="field" role="group" aria-labelledby="dose-{i}-days">
 							<span class="label" id="dose-{i}-days">On these days</span>
@@ -367,6 +411,21 @@
 					{:else}
 						<span class="task-line">Runs from a Shelly plug? Link it, and turning it off or on here switches the plug.</span>
 						<a class="ghost" href={about.plug.href}>Link a smart plug ›</a>
+					{/if}
+				</div>
+			{/if}
+			{#if about.pump}
+				<!-- a doser's pump (#371): its rate, or a prompt to calibrate it -->
+				<div class="block">
+					<span class="kicker">Pump</span>
+					{#if about.pump.rate}
+						<span class="task-name">{about.pump.rate}</span>
+						<span class="task-line">{about.pump.on ? `Calibrated ${about.pump.on}. ` : ''}Each dose is logged as its run time at this rate.</span>
+						<a class="ghost" href={about.pump.href}>Calibrate again · recalculate past doses ›</a>
+					{:else}
+						<span class="task-due status-warn">▲ Not calibrated</span>
+						<span class="task-line">Time a run and measure what comes out, and the dose logged always matches what the pump delivers.</span>
+						<a class="ghost" href={about.pump.href}>Calibrate the pump ›</a>
 					{/if}
 				</div>
 			{/if}

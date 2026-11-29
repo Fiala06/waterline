@@ -75,3 +75,56 @@ describe("a doser's doses (#196)", () => {
 		expect(doseMarks([thrive, { ...mwf, at: '10:05', paused: true }])).toEqual(['10:00']);
 	});
 });
+
+describe("a doser's calibration (#371)", () => {
+	it('works out the rate from a timed run', async () => {
+		const { flowRate, rateText } = await import('./dosers');
+		expect(flowRate(60, 2.2)).toBe(2.2);
+		expect(flowRate(30, 2.5)).toBe(5);
+		expect(flowRate(37, 5)).toBe(8.108);
+		expect(rateText(flowRate(60, 2.2)!)).toBe('2.2 mL/min');
+		// not a measure, or a rate no pump has
+		expect(flowRate(0, 2)).toBeNull();
+		expect(flowRate(60, 0)).toBeNull();
+		expect(flowRate(-5, 2)).toBeNull();
+		expect(flowRate(NaN, 2)).toBeNull();
+		expect(flowRate(3600, 0.001)).toBeNull();
+		expect(flowRate(1, 5000)).toBeNull();
+	});
+
+	it('turns a dose into a run time and a run time into a dose', async () => {
+		const { deliveredMl, runSeconds } = await import('./dosers');
+		// 0.5 mL at 2.2 mL/min is 13.6 s: a run of 14 s
+		expect(runSeconds(0.5, 2.2)).toBe(14);
+		expect(runSeconds(2.2, 2.2)).toBe(60);
+		expect(runSeconds(1, 5)).toBe(12);
+		expect(deliveredMl(60, 2.2)).toBe(2.2);
+		expect(deliveredMl(120, 2.2)).toBe(4.4);
+		expect(deliveredMl(150, 2.2)).toBe(5.5);
+		expect(deliveredMl(30, 5)).toBe(2.5);
+	});
+
+	it('rounds the run to whole seconds and says what that run really delivers', async () => {
+		const { deliveredMl, doseFromAmount, doseFromSeconds, runSeconds } = await import('./dosers');
+		expect(doseFromAmount(0.5, 2.2)).toEqual({ seconds: 14, amountMl: 0.51 });
+		expect(doseFromSeconds(14, 2.2)).toEqual({ seconds: 14, amountMl: 0.51 });
+		// a run typed with a fraction is a whole second too
+		expect(doseFromSeconds(13.6, 2.2)).toEqual({ seconds: 14, amountMl: 0.51 });
+		// never less than a second, and a very small dose keeps a third decimal rather than reading 0
+		expect(runSeconds(0.001, 2.2)).toBe(1);
+		expect(doseFromAmount(0.001, 0.2)).toEqual({ seconds: 1, amountMl: 0.003 });
+		expect(deliveredMl(1, 2.2)).toBe(0.04);
+		// what's shown comes back to the same run
+		for (const rate of [0.5, 2.2, 7.3, 60]) for (const s of [1, 7, 14, 59, 600]) expect(runSeconds(deliveredMl(s, rate), rate)).toBe(s);
+	});
+
+	it("reads back what a doser was set to from its History line", async () => {
+		const { parseDosesLabel } = await import('./dosers');
+		expect(parseDosesLabel(dosesLabel([thrive, mwf]))).toEqual([
+			{ product: 'Thrive+', amountMl: 1, at: '10:00', seconds: 30 },
+			{ product: 'Excel', amountMl: 2.5, at: '10:00', seconds: null }
+		]);
+		expect(parseDosesLabel('NiolcG Thrive+ 0.5 mL at 10:30 every day · runs 150 s · paused')).toEqual([{ product: 'NiolcG Thrive+', amountMl: 0.5, at: '10:30', seconds: 150 }]);
+		expect(parseDosesLabel('nothing')).toEqual([]);
+	});
+});

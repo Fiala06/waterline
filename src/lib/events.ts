@@ -221,6 +221,15 @@ export function eventTitle(e: EventLike, prefs: UnitPrefs): string {
 			if (d.action === 'doses') return `${str(d.item) || 'Doser'} doses ${str(d.doses) || 'nothing'}`;
 			// a CO₂ cylinder refilled (#368)
 			if (d.action === 'refilled') return `Refilled ${str(d.item) || 'CO₂ cylinder'}`;
+			// a doser's pump calibrated (#371): "Calibrated Kamoer X1 · 2 → 2.2 mL/min", and its past doses recalculated at that rate
+			if (d.action === 'calibrated') {
+				const rate = typeof d.rate === 'number' ? `${d.rate} mL/min` : '';
+				return `Calibrated ${str(d.item) || 'doser'}${rate ? ` · ${typeof d.rate_was === 'number' ? `${d.rate_was} → ` : ''}${rate}` : ''}`;
+			}
+			if (d.action === 'recalculated') {
+				const n = typeof d.count === 'number' ? d.count : 0;
+				return `Recalculated ${n} dose${n === 1 ? '' : 's'} of ${str(d.item) || 'doser'}${typeof d.rate === 'number' ? ` at ${d.rate} mL/min` : ''}`;
+			}
 			if (d.action === 'ran') return `${str(d.item) || 'Equipment'} ran${typeof d.seconds === 'number' ? ` ${runText(d.seconds)}` : ''}`;
 						if (d.action === 'par') return `PAR ${str(d.value)} at ${str(d.spot) || 'a spot'}`;
 			// switched off for a while on purpose, and back on

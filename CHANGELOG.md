@@ -11,6 +11,12 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+## 1.25.0 · 2026-11-29
+
+- **Calibrate a doser's pump.** Run the pump for a set time, measure what came out, and Waterline works out its rate (60 s and 2.2 mL is 2.2 mL/min). From then a dose's amount and its run time can't drift apart: change the amount and the run time follows, or change the run time and the amount follows, rounded to whole seconds and showing what that run really delivers. Each dose is logged as its run time at the pump's rate, and so are partial or manual runs a smart plug reports. A doser you haven't calibrated works as before, with a prompt on its card. Open a doser and choose Calibrate the pump: [Equipment](/tanks/current/equipment).
+- **Recalculate past doses.** Doses already in History keep the amount they were logged with. If those were wrong, the doser's Calibrate page can restate them at the pump's rate from each one's run time: pick the days, preview every entry with its old and new amount, then confirm. Each entry keeps its old amount beside the new one, and entries with no known run time are left alone: [Equipment](/tanks/current/equipment).
+- **The rate where a dose is read.** The tank summary says each doser's rate and when it was calibrated, or that it isn't; the AI assistant's History gives a doser's dose with its run time and rate; and backups carry both: [Share summary](/tanks/current/summary).
+
 ## 1.24.6 · 2026-11-29
 
 - **Sensors on the all-parameters chart.** A probe's readings, such as a Shelly temperature probe, now show on the chart of every parameter too, as a thin line in that parameter's colour. Hover or tap near it to read the sensor at that time: [Charts › All parameters](/charts?p=all).

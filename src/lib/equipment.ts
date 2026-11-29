@@ -223,6 +223,8 @@ const CHANGE_LABELS: Record<string, string> = {
   model: "Model",
   name: "Name",
   schedule: "Schedule",
+  doses: "Doses",
+  flow_rate: "Pump rate",
 };
 
 /**

@@ -151,7 +151,7 @@ const historyTool: Tool = {
 	name: 'get_history',
 	title: 'History',
 	description:
-		"A tank's History, newest first: water tests, water changes, dosing, maintenance, livestock and equipment changes, observations and notes, each with its note and the ids of its photos (for get_photo).",
+		"A tank's History, newest first: water tests, water changes, dosing, maintenance, livestock and equipment changes, observations and notes, each with its note and the ids of its photos (for get_photo). A dose made by a doser also has `dose`: its amount, and the run time and pump rate (mL/min) it was worked out from when the doser is calibrated; uncalibrated, the amount is the one typed for it.",
 	inputSchema: {
 		type: 'object',
 		properties: {
@@ -223,7 +223,20 @@ const historyTool: Tool = {
 				title: eventTitle(e, user),
 				// a note's title is its note
 				note: e.note && e.note !== eventTitle(e, user) ? e.note : null,
-				photo_ids: photosOf('eventId', e.id)
+				photo_ids: photosOf('eventId', e.id),
+				// a dose a doser made (#371): the amount, and the run time and pump rate it comes from when the doser is calibrated
+				...(e.category === 'dosing' && e.data.auto === true
+					? {
+							dose: {
+								amount: typeof e.data.amount === 'number' ? e.data.amount : null,
+								unit: typeof e.data.unit === 'string' ? e.data.unit : 'mL',
+								run_seconds: typeof e.data.seconds === 'number' ? e.data.seconds : null,
+								pump_rate_ml_per_min: typeof e.data.rate === 'number' ? e.data.rate : null,
+								calibrated: typeof e.data.rate === 'number',
+								...('amount_was' in e.data ? { recalculated_from: e.data.amount_was } : {})
+							}
+						}
+					: {})
 			})),
 			...tst.map((x) => ({
 				sort: x.takenAt,

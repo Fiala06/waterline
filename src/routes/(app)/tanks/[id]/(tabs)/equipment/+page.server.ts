@@ -12,7 +12,7 @@ import {
   withoutLabel,
 } from "$lib/equipment";
 import { error, redirect } from "@sveltejs/kit";
-import { doseLabel, doseMarks, nextDoseText } from "$lib/dosers";
+import { doseLabel, doseMarks, nextDoseText, rateText } from "$lib/dosers";
 import { dosesByEquipment, resumeDose } from "$lib/server/dosers";
 import { MAX_RUN_S, PlugError, plugsOfTank, runPlugFor, switchPlug } from "$lib/server/plugs";
 import { dosesLoggedBy } from "$lib/server/dosers";
@@ -73,6 +73,14 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
         label: doseLabel({ ...d, paused: false }),
         last: d.lastLoggedOn ? `last logged ${fmtDate(d.lastLoggedOn)}` : null,
       })),
+      // a doser's pump (#371): "Pump 2.2 mL/min · calibrated Nov 29", or a prompt to calibrate it
+      pump:
+        e.type === "doser" && !e.removedAt
+          ? {
+              href: `/tanks/${params.id}/equipment/${e.id}/calibrate`,
+              line: e.flowMlPerMin ? `Pump ${rateText(e.flowMlPerMin)}${e.calibratedAt ? ` · calibrated ${fmtDate(e.calibratedAt)}` : ""}` : null,
+            }
+          : null,
       id: e.id,
       type: EQUIPMENT_TYPE_LABEL[e.type],
       name,

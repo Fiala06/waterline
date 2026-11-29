@@ -38,8 +38,7 @@ test('a doser and the doses it logs', async ({ page, request }, info) => {
 	// The scheduler, at noon two days on (past 00:05 whatever the hour the test runs at): the dose is logged, by the doser
 	const at = new Date();
 	const later = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() + 2, 12)).toISOString();
-	// (another test's run may log this tank's dose first: History is what counts)
-	const tick = await request.post(`/dev/tick?now=${encodeURIComponent(later)}`);
+	const tick = await request.post(`/dev/tick?tank=${tankId}&now=${encodeURIComponent(later)}`);
 	expect(tick.ok()).toBe(true);
 	await open(page, `/history?tank=${tankId}`);
 	const dose = page.getByRole('link', { name: /Dosed Thrive\+ · 1 mL/ }).first();

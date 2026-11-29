@@ -63,6 +63,7 @@ const TANK_TITLES: Record<string, string> = {
 	'equipment/[eid]': 'Edit equipment',
 	'equipment/[eid]/plug': 'Smart plug',
 	'equipment/[eid]/refills': 'Cylinder refills',
+	'equipment/[eid]/calibrate': 'Calibrate the pump',
 	health: 'Log health',
 	'plants/health': 'Log plant health',
 	algae: 'Log algae',

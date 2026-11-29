@@ -871,6 +871,10 @@ export const equipment = sqliteTable(
 		barcode: text('barcode'),
 		/** a CO₂ cylinder (#368): an alert when it's likely running low, from the refills logged; off until turned on */
 		refillAlert: integer('refill_alert', { mode: 'boolean' }).notNull().default(false),
+		/** a doser's pump (#371): what it delivers, in mL a minute, from a timed run the keeper measured; null until calibrated */
+		flowMlPerMin: real('flow_ml_per_min'),
+		/** the day it was last calibrated (YYYY-MM-DD, the keeper's) */
+		calibratedAt: text('calibrated_at'),
 		importId: text('import_id'),
 		createdAt: createdAt()
 	},
