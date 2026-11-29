@@ -1,6 +1,6 @@
 import { error, json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { digestAuthorization, parseDigestChallenge } from '$lib/server/plugs';
+import { digestAuthorization, parseDigestChallenge } from '$lib/server/shelly';
 import type { RequestHandler } from './$types';
 
 // DEVELOPMENT ONLY (AUTH_DEV_LOGIN=true): a Shelly Plug US Gen4's RPC API as
@@ -11,7 +11,10 @@ import type { RequestHandler } from './$types';
 // toggle_after switches it back after so many seconds. One named locked-…
 // asks for the password plug-pass (digest, SHA-256, user admin); one named
 // doser-… starts off, with a schedule at 10:30 and an auto-off of 30 s, as a
-// doser's plug set up in the Shelly app is.
+// doser's plug set up in the Shelly app is. One named probe-… is a Shelly
+// with sensors on it, for Read a device (Settings › Sensors): a probe in the
+// water named in the Shelly app, a second with nothing plugged in, and the
+// air's humidity.
 interface Plug {
 	on: boolean;
 	hooks: { id: number; cid: number; enable: boolean; event: string; name: string; urls: string[] }[];
@@ -56,6 +59,14 @@ function call(p: Plug, realm: string, method: string, params: Record<string, unk
 	switch (method) {
 		case 'Shelly.GetDeviceInfo':
 			return { name: null, id: realm, model: 'S4PL-00116US', gen: 4, app: 'PlugUSG4', ver: '1.5.0' };
+		case 'Shelly.GetStatus':
+			return {
+				sys: { uptime: 100 },
+				'switch:0': { id: 0, output: p.on, temperature: { tC: 41.2, tF: 106.2 } },
+				...(realm.includes('-probe-') ? { 'temperature:100': { id: 100, tC: 25.4, tF: 77.7 }, 'temperature:101': { id: 101, tC: null, tF: null }, 'humidity:100': { id: 100, rh: 48.5 } } : {})
+			};
+		case 'Shelly.GetConfig':
+			return { 'switch:0': { id: 0, name: null }, ...(realm.includes('-probe-') ? { 'temperature:100': { id: 100, name: 'Tank probe' }, 'temperature:101': { id: 101, name: null }, 'humidity:100': { id: 100, name: null } } : {}) };
 		case 'Switch.GetStatus':
 			return { id: 0, source: 'init', output: p.on, apower: p.on ? 3.1 : 0, voltage: 120.4, current: p.on ? 0.03 : 0 };
 		case 'Switch.GetConfig':

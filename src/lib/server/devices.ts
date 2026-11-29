@@ -9,15 +9,18 @@
 // by its name as configured since ("sensor/Temperature Probe", or
 // "sensor/<device>/<name>" on a sub-device, read at that path URL-encoded);
 // 2026.1.3 to 2026.8 sent the first with the second beside it as name_id.
+// A Shelly (Gen2 or later) with a temperature or humidity sensor on it is read
+// the same way through its own RPC API: Shelly.GetStatus lists what it has.
 // DEVICE_POLLING=off hides the feature and stops the reading.
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
 import { db } from './db';
 import { BodyTooLarge, readCappedText } from './capped-body';
-import { devicePolls, tanks, users, type DevicePoll, type PolledSensor } from './db/schema';
+import { devicePolls, tanks, users, type DeviceKind, type DevicePoll, type PolledSensor } from './db/schema';
 import { logger } from './log';
 import { decrypt, encrypt } from './secrets';
 import { recordSamples } from './sensors';
+import { PlugError, shellyRpc } from './shelly';
 
 export const pollingOff = () => env.DEVICE_POLLING === 'off';
 
@@ -154,7 +157,10 @@ export class DeviceUnreachable extends Error {}
  * same words whether nothing is there, something else answered, or it timed
  * out, so the messages can't be used to map the server's network.
  */
-const general = (url: string) => `Waterline couldn't read an ESPHome device at ${url}. Check the address, that its web server is on, and its username and password if it has them.`;
+const general = (url: string, kind: DeviceKind | 'any' = 'esphome') =>
+	kind === 'shelly'
+		? `Waterline couldn't read a Shelly device at ${url}. Check the address, and its password if it has one.`
+		: `Waterline couldn't read an ESPHome${kind === 'any' ? ' or Shelly' : ''} device at ${url}. Check the address, that its web server is on, and its username and password if it has them.`;
 
 /** What went wrong reaching the device, in the keeper's words. */
 function reason(e: unknown, url: string): string {
@@ -173,7 +179,7 @@ function reason(e: unknown, url: string): string {
 
 function statusProblem(status: number, url: string): string {
 	if (status === 401) return 'The device asks for a username and password.';
-	if (status === 404) return `${url} isn't there: is this an ESPHome device with its web server on?`;
+	if (status === 404) return `${url} isn't there: is this an ESPHome device with its web server on, or a Shelly (Gen2 or later)?`;
 	return `${url} answered ${status}.`;
 }
 
@@ -207,7 +213,7 @@ async function discover(base: string, auth: DeviceAuth | null, fetcher: typeof f
 	try {
 		let res: Response;
 		try {
-			res = await Promise.race([fetcher(`${base}/events`, { headers: headers(auth, 'text/event-stream'), signal: ctl.signal, redirect: 'error' }), deadline]);
+			res = await Promise.race([fetcher(`${base}/events`, { headers: headers(auth?.username ? auth : null, 'text/event-stream'), signal: ctl.signal, redirect: 'error' }), deadline]);
 		} catch (e) {
 			throw new Error(reason(e instanceof Error && e.message === 'deadline' ? Object.assign(new Error(), { name: 'TimeoutError' }) : e, base));
 		}
@@ -309,6 +315,127 @@ async function readSensor(base: string, s: ReadableSensor, auth: DeviceAuth | nu
 	return found;
 }
 
+// ── Shelly ───────────────────────────────────────────────────────────────────
+
+/** What a Shelly's status holds that a tank can use: the sensors on its add-on or pins, by component. */
+const SHELLY_SENSORS: Record<string, { field: string; unit: string; label: string }> = {
+	temperature: { field: 'tC', unit: '°C', label: 'Temperature' },
+	humidity: { field: 'rh', unit: '%', label: 'Humidity' }
+};
+
+/**
+ * The sensors in a Shelly's status (Shelly.GetStatus): each "temperature:100"
+ * or "humidity:100", with the name it was given in the Shelly app when its
+ * config (Shelly.GetConfig) has one. A probe that isn't answering reads null.
+ */
+export function shellySensors(status: Record<string, unknown>, config: Record<string, unknown> = {}): FoundSensor[] {
+	const found: { type: string; n: string; value: number | null; named: string | null }[] = [];
+	for (const [key, v] of Object.entries(status)) {
+		const m = /^(temperature|humidity):(\d{1,5})$/.exec(key);
+		if (!m || !v || typeof v !== 'object') continue;
+		const raw = (v as Record<string, unknown>)[SHELLY_SENSORS[m[1]].field];
+		const name = (config[key] as { name?: unknown } | null | undefined)?.name;
+		found.push({ type: m[1], n: m[2], value: typeof raw === 'number' && Number.isFinite(raw) ? raw : null, named: typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : null });
+	}
+	return found.map((f) => {
+		const k = SHELLY_SENSORS[f.type];
+		const alone = found.filter((o) => o.type === f.type).length === 1;
+		return { objectId: `${f.type}_${f.n}`, name: f.named ?? (alone ? k.label : `${k.label} ${f.n}`), value: f.value, unit: k.unit, state: f.value == null ? 'NA' : `${f.value} ${k.unit}` };
+	});
+}
+
+/** shelly.ts speaks of plugs; here the same device is read for its sensors. */
+const deviceWords = (s: string) => s.replace(/\bplug\b/g, 'device');
+
+/** What went wrong with a Shelly: its own sign-in said to anyone, the rest spelled out for an admin only (#212). */
+function shellyProblem(e: unknown, url: string, detail: boolean): Error {
+	if (e instanceof PlugError && (detail || e.plain)) return new Error(deviceWords(e.message));
+	if (detail) return new Error(e instanceof Error ? e.message : String(e));
+	return new Error(general(url, 'shelly'));
+}
+
+/** A Shelly's name and sensors, from its RPC API. Throws shelly.ts's PlugError when it isn't one or can't be read. */
+async function discoverShelly(base: string, auth: DeviceAuth | null, fetcher: typeof fetch): Promise<{ title: string | null; sensors: FoundSensor[] }> {
+	const password = auth?.password || null;
+	const info = await shellyRpc(base, 'Shelly.GetDeviceInfo', {}, password, fetcher);
+	if (typeof info.id !== 'string' || !info.id) throw new PlugError("That address isn't a Shelly device (Gen2 or later)");
+	const status = await shellyRpc(base, 'Shelly.GetStatus', {}, password, fetcher);
+	// the names are a nicety: without them the sensors are still found
+	const config = await shellyRpc(base, 'Shelly.GetConfig', {}, password, fetcher).catch(() => ({}));
+	const name = typeof info.name === 'string' && info.name.trim() ? info.name.trim() : info.id;
+	return { title: name.slice(0, 60), sensors: shellySensors(status, config) };
+}
+
+/**
+ * What's at an address, and its sensors: a Shelly is asked through its RPC
+ * API while an ESPHome web server is listened to, and whichever it is answers.
+ * When neither does, an admin is told why the ESPHome way failed; a Shelly's
+ * own sign-in trouble is said to anyone.
+ */
+export async function discoverDevice(
+	base: string,
+	auth: DeviceAuth | null,
+	fetcher: typeof fetch = fetch,
+	waitMs = DISCOVER_MS,
+	detail = true
+): Promise<{ kind: DeviceKind; title: string | null; sensors: FoundSensor[] }> {
+	const [shelly, esphome] = await Promise.allSettled([discoverShelly(base, auth, fetcher), discover(base, auth, fetcher, waitMs)]);
+	if (shelly.status === 'fulfilled') return { kind: 'shelly', ...shelly.value };
+	if (esphome.status === 'fulfilled') return { kind: 'esphome', ...esphome.value };
+	if (shelly.reason instanceof PlugError && shelly.reason.plain) throw new Error(deviceWords(shelly.reason.message));
+	if (detail) throw esphome.reason;
+	throw new Error(general(base, 'any'));
+}
+
+/** One run's reading of a Shelly: its status once, and from it each mapped sensor. */
+async function readShelly(row: DevicePoll, auth: DeviceAuth | null, fetcher: typeof fetch, detail: boolean): Promise<Reading> {
+	const out: Reading = { samples: [], problems: [] };
+	let found: Map<string, FoundSensor>;
+	try {
+		found = new Map(shellySensors(await shellyRpc(row.url, 'Shelly.GetStatus', {}, auth?.password || null, fetcher)).map((s) => [s.objectId, s]));
+	} catch (e) {
+		out.problems.push(shellyProblem(e, row.url, detail).message);
+		return out;
+	}
+	for (const s of row.sensors.slice(0, MAX_SENSORS)) {
+		const f = found.get(s.objectId);
+		if (!f) out.problems.push(`The device has no sensor "${s.name}" any more.`);
+		else if (f.value != null) out.samples.push({ parameter: s.parameter, value: f.value, unit: f.unit });
+	}
+	return out;
+}
+
+/** What one run got from a device: the values to store, and what went wrong. */
+interface Reading {
+	samples: { parameter: string; value: number; unit: string | null }[];
+	problems: string[];
+	/** the device's sensors with a name id learnt from what it answered, when one was */
+	learnt?: PolledSensor[];
+}
+
+/** One run's reading of an ESPHome device: each mapped sensor asked for in turn. */
+async function readEsphome(row: DevicePoll, auth: DeviceAuth | null, fetcher: typeof fetch, detail: boolean): Promise<Reading> {
+	const out: Reading = { samples: [], problems: [] };
+	const started = Date.now();
+	for (const [i, s] of row.sensors.slice(0, MAX_SENSORS).entries()) {
+		if (Date.now() - started > DEVICE_MS) {
+			out.problems.push(`${row.name} took too long to answer: not all of its sensors were read.`);
+			break;
+		}
+		try {
+			const found = await readEsphomeSensor(row.url, s, auth, fetcher, detail);
+			// kept, so a sensor found by its object id is asked for by name from then on
+			if (found.nameId && found.nameId !== s.nameId) (out.learnt ??= [...row.sensors])[i] = { ...s, nameId: found.nameId };
+			if (found.value == null) continue;
+			out.samples.push({ parameter: s.parameter, value: found.value, unit: found.unit ?? s.unit });
+		} catch (e) {
+			out.problems.push(e instanceof Error ? e.message : String(e));
+			if (e instanceof DeviceUnreachable) break;
+		}
+	}
+	return out;
+}
+
 const paramLabel = (p: { key: string; name: string }) => (p.key === 'custom' ? p.name : p.key);
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -355,7 +482,7 @@ export function uniqueSensors<T extends { objectId: string }>(sensors: T[]): T[]
 	return sensors.filter((s) => !seen.has(s.objectId) && seen.add(s.objectId));
 }
 
-export function createDevicePoll(userId: string, input: { tankId: string; name: string; url: string; sensors: PolledSensor[]; auth: DeviceAuth | null }): DevicePollView {
+export function createDevicePoll(userId: string, input: { tankId: string; name: string; url: string; kind?: DeviceKind; sensors: PolledSensor[]; auth: DeviceAuth | null }): DevicePollView {
 	const row = db
 		.insert(devicePolls)
 		.values({
@@ -363,6 +490,7 @@ export function createDevicePoll(userId: string, input: { tankId: string; name: 
 			tankId: input.tankId,
 			name: input.name.trim().slice(0, 60),
 			url: input.url,
+			kind: input.kind ?? 'esphome',
 			username: input.auth?.username || null,
 			passwordEnc: input.auth ? encrypt(input.auth.password) : null,
 			sensors: uniqueSensors(input.sensors).slice(0, MAX_SENSORS)
@@ -393,7 +521,8 @@ export interface PollResult {
 /**
  * One run for a device: read each mapped sensor and store what it reports as
  * the tank's sensor readings, with the device's name as the source. A sensor
- * with no value (ESPHome's NA) stores nothing and isn't a problem. A device
+ * with no value (ESPHome's NA, a Shelly's null) stores nothing and isn't a
+ * problem. A Shelly gives all its sensors in one answer. A device
  * that can't be reached is given up on at its first sensor, and one that
  * answers slowly gets 20 seconds in all (#211), so a dead device costs a run
  * one wait, not one per sensor. Readings are stamped when they were read
@@ -405,26 +534,7 @@ export async function pollDevice(id: string, fetcher: typeof fetch = fetch, when
 	const auth = authOf(row);
 	// what went wrong is spelled out for an admin; everyone else gets one general message (#212)
 	const detail = !!db.select({ isAdmin: users.isAdmin }).from(users).where(eq(users.id, row.userId)).get()?.isAdmin;
-	const samples: { parameter: string; value: number; unit: string | null }[] = [];
-	const problems: string[] = [];
-	const started = Date.now();
-	// a sensor's name id, learnt from what the device answers: kept, so a sensor found by its object id is asked for by name from then on
-	let learnt: PolledSensor[] | null = null;
-	for (const [i, s] of row.sensors.slice(0, MAX_SENSORS).entries()) {
-		if (Date.now() - started > DEVICE_MS) {
-			problems.push(`${row.name} took too long to answer: not all of its sensors were read.`);
-			break;
-		}
-		try {
-			const found = await readEsphomeSensor(row.url, s, auth, fetcher, detail);
-			if (found.nameId && found.nameId !== s.nameId) (learnt ??= [...row.sensors])[i] = { ...s, nameId: found.nameId };
-			if (found.value == null) continue;
-			samples.push({ parameter: s.parameter, value: found.value, unit: found.unit ?? s.unit });
-		} catch (e) {
-			problems.push(e instanceof Error ? e.message : String(e));
-			if (e instanceof DeviceUnreachable) break;
-		}
-	}
+	const { samples, problems, learnt } = row.kind === 'shelly' ? await readShelly(row, auth, fetcher, detail) : await readEsphome(row, auth, fetcher, detail);
 	const now = when ?? Date.now();
 	let stored = 0;
 	if (samples.length) {

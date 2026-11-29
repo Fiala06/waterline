@@ -153,7 +153,7 @@ sensor:
 		<section aria-labelledby="dev-h" class="block">
 			<h2 id="dev-h" class="kicker">Read directly · {data.devices.length}</h2>
 			<p class="small">
-				A device with its own web page, like an Apollo probe or anything else running ESPHome with its web server on, needs no token: Waterline asks it for its readings itself, every 5 minutes. The two have to share a network, so this server can reach the device's address.
+				A device with its own web page, like an Apollo probe or anything else running ESPHome with its web server on, or a Shelly (Gen2 or later) with a temperature sensor on it, needs no token: Waterline asks it for its readings itself, every 5 minutes. The two have to share a network, so this server can reach the device's address.
 			</p>
 			{#if data.devices.length}
 				<ul class="list">
@@ -207,6 +207,7 @@ sensor:
 				<div class="field">
 					<label class="label" for="d-pass">Password</label>
 					<input class="input" id="d-pass" name="password" type="password" autocomplete="off" />
+					<span class="small">A Shelly has a password alone: leave the username empty.</span>
 				</div>
 			</details>
 			<button class="btn btn-primary go">Find sensors</button>
@@ -217,6 +218,7 @@ sensor:
 				<h2 id="found-h" class="kicker">✓ Found {found.title ?? found.url} · {found.sensors.length} sensor{found.sensors.length === 1 ? '' : 's'}</h2>
 				<input type="hidden" name="tank" value={found.tankId} />
 				<input type="hidden" name="url" value={found.url} />
+				<input type="hidden" name="kind" value={found.kind} />
 				<input type="hidden" name="title" value={found.title ?? ''} />
 				<input type="hidden" name="auth" value={found.auth} />
 				<div class="field">

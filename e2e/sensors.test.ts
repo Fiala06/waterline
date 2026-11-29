@@ -201,7 +201,7 @@ test('a device is read from its own web page', async ({ page }, info) => {
 	// nothing there: someone who isn't the admin is told the same thing whatever went wrong (#212)
 	await page.getByLabel('Device address').fill('http://localhost:65530/');
 	await page.getByRole('button', { name: 'Find sensors' }).click();
-	const general = (url: string) => `✕ Waterline couldn't read an ESPHome device at ${url}. Check the address, that its web server is on, and its username and password if it has them.`;
+	const general = (url: string) => `✕ Waterline couldn't read an ESPHome or Shelly device at ${url}. Check the address, that its web server is on, and its username and password if it has them.`;
 	await expect(page.getByText(general('http://localhost:65530'))).toBeVisible();
 	// something answers there, but it's no device: the same words
 	const notADevice = `${new URL(page.url()).origin}/signin`;
@@ -286,4 +286,34 @@ test('a device that names its sensors is read by name', async ({ page }, info) =
 	await open(page, '/settings/sensors');
 	await page.getByRole('button', { name: 'Read now Apollo TEMP-1 20f0ac' }).click();
 	await expect(page.getByRole('status')).toContainText('✓ Apollo TEMP-1 20f0ac read · 0 readings in');
+});
+
+// A Shelly (Gen2 or later) with a temperature probe on it isn't ESPHome: the
+// same form finds it through its own API (the stand-in at /dev/shelly/probe-…).
+test('a Shelly with a temperature probe is read like any other device', async ({ page }, info) => {
+	await newKeeperWithTank(page, `shelly-probe-${info.project.name}`);
+	await open(page, '/settings/sensors');
+	const origin = new URL(page.url()).origin;
+	const name = `shellyplugusg4-probe-${info.project.name}`;
+
+	// a plain plug answers as a Shelly, but has nothing to read
+	await page.getByLabel('Device address').fill(`${origin}/dev/shelly/bare-${info.project.name}`);
+	await page.getByRole('button', { name: 'Find sensors' }).click();
+	await expect(page.getByText(`✕ shellyplugusg4-bare-${info.project.name} answered, but reports no sensors.`)).toBeVisible();
+
+	await page.getByLabel('Device address').fill(`${origin}/dev/shelly/probe-${info.project.name}`);
+	await page.getByRole('button', { name: 'Find sensors' }).click();
+	await expect(page.getByRole('heading', { name: `✓ Found ${name} · 3 sensors` })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'Tank probe 25.4 °C' })).toBeChecked();
+	await expect(page.getByLabel('Parameter for Tank probe')).toHaveValue('temp');
+	await expect(page.getByRole('checkbox', { name: 'Temperature 101 NA' })).not.toBeChecked();
+	await expect(page.getByRole('checkbox', { name: 'Humidity 48.5 %' })).not.toBeChecked();
+
+	await page.getByLabel('Name', { exact: true }).fill('Betta probe');
+	await page.getByRole('button', { name: 'Start reading' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Betta probe added · 1 reading in');
+	await expect(page.getByText('Reads Tank probe → Temperature into Riverbed 40')).toBeVisible();
+	await expect(page.getByText(/✓ OK · read/)).toBeVisible();
+	await page.getByRole('button', { name: 'Read now Betta probe' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Betta probe read · 0 readings in');
 });

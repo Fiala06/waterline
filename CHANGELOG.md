@@ -11,9 +11,13 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
-## 1.24.2 · 2026-11-29
+## 1.24.3 · 2026-11-29
 
 - **Devices on newer ESPHome are read again.** ESPHome 2026.8 changed how a device names its sensors, by their names instead of short ids, so Find sensors said a device on that firmware "reports no sensors", and a device already added would have stopped answering once its firmware was updated. Both are read now: new and older firmware are found alike, sensors with spaces or accents in their names and those on a sub-device included, and a device you added earlier keeps being read after its update with nothing to set up again: [Settings › Sensors › Read a device](/settings/sensors).
+
+## 1.24.2 · 2026-11-29
+
+- **Read a Shelly's temperature probe.** A Shelly (Gen2 or later) with a temperature sensor on it can now log to a tank by itself, like an ESPHome probe: type its address under Read a device, pick the tank, tick the probe and Waterline reads it every 5 minutes, with no token or script. If the Shelly has a password, give it under "The device asks for a sign-in" and leave the username empty: [Settings › Sensors](/settings/sensors).
 
 ## 1.24.1 · 2026-11-26
 

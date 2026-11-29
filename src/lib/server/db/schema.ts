@@ -1247,11 +1247,13 @@ export type AssistantToken = typeof assistantTokens.$inferSelect;
  * asked for, then the name.
  */
 export type PolledSensor = { objectId: string; nameId?: string; name: string; parameter: string; unit: string | null };
+/** How a polled device is spoken to: ESPHome's web server, or a Shelly's own RPC API (Gen2 and later). */
+export type DeviceKind = 'esphome' | 'shelly';
 
 /**
  * Devices Waterline reads itself: a device with its own web page (ESPHome's web
- * server), asked for its sensors every 5 minutes by the scheduler, with no token
- * or Home Assistant in between. What it reports is stored as sensor readings
+ * server, or a Shelly's), asked for its sensors every 5 minutes by the scheduler,
+ * with no token or Home Assistant in between. What it reports is stored as sensor readings
  * with the device's name as the source.
  */
 export const devicePolls = sqliteTable(
@@ -1268,7 +1270,8 @@ export const devicePolls = sqliteTable(
 		name: text('name').notNull(),
 		// "http://192.168.1.33": scheme, host, port and path, nothing else
 		url: text('url').notNull(),
-		// when the device's web page asks for a sign-in
+		kind: text('kind').$type<DeviceKind>().notNull().default('esphome'),
+		// when the device's web page asks for a sign-in (a Shelly's is always admin)
 		username: text('username'),
 		passwordEnc: text('password_enc'),
 		sensors: text('sensors', { mode: 'json' }).$type<PolledSensor[]>().notNull().default([]),

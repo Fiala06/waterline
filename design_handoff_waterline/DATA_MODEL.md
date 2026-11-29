@@ -285,11 +285,14 @@ sensor_readings  id, tank_id, parameter_id, value (stored units), at, source (th
                  per parameter, kept a year, never an alert by themselves; charts show each span's
                  average with its lowest and highest)
 device_polls     id, user_id, tank_id, name (the readings' source), url (scheme, host, port, path),
-                 username?, password_enc?, sensors JSON [{objectId (ESPHome's object id, or the name id
-                 where the device sends no object id), nameId? ("<name>" or "<sub-device>/<name>",
-                 what ESPHome 2026.1.3+ reads a sensor by: kept when found or first answered), name,
-                 parameter (key or custom name), unit?}], created_at, last_polled_at?, last_ok_at?, last_error? (devices with
-                 their own web page, ESPHome's web server, that the scheduler reads every 5 minutes
+                 kind (esphome | shelly: how it's spoken to), username?, password_enc?, sensors JSON
+                 [{objectId (ESPHome's object id, or the name id where the device sends no object
+                 id; a Shelly's "temperature_100"), nameId? ("<name>" or "<sub-device>/<name>", what
+                 ESPHome 2026.1.3+ reads a sensor by: kept when found or first answered), name,
+                 parameter (key or custom name), unit?}], created_at, last_polled_at?, last_ok_at?,
+                 last_error? (devices with
+                 their own web page, ESPHome's web server or a Shelly's RPC API (Gen2 and later, its
+                 temperature and humidity sensors), that the scheduler reads every 5 minutes
                  and stores as sensor_readings with no token: Settings › Sensors › Read a device)
 equipment_plugs  id, equipment_id (unique), tank_id, url (scheme, host, port, path), name?,
                  password_enc? (the Shelly app's password; user admin), switch_id (0), on?, watts?,
