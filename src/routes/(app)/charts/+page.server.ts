@@ -85,13 +85,16 @@ export const load: PageServerLoad = async ({ locals, parent, url, cookies, isDat
 					max: p.max == null ? null : displayValue(p, p.max, user)
 				},
 				points: seriesOf.get(p.id)!.map((r) => ({ t: Date.parse(r.takenAt), v: displayValue(p, r.value, user), href: hrefAt(r.takenAt) })),
+				// a probe's samples too (#370): a thin line in the parameter's colour
+				sensor: live.has(p.id) ? displaySamples(sampleSeries(tank.id, p.id, since), p, user) : [],
 				latest: latest.has(p.id) ? fmtValue(p, latest.get(p.id)!.value, user) : null,
 				level: st.level,
 				status: statusShort(st)
 			};
 		});
-		const drawn = lines.filter((l) => l.points.length && (l.band.min != null || l.band.max != null));
-		const first = Math.min(...drawn.map((l) => l.points[0].t));
+		const has = (l: (typeof lines)[number]) => l.points.length > 0 || l.sensor.length > 0;
+		const drawn = lines.filter((l) => has(l) && (l.band.min != null || l.band.max != null));
+		const first = Math.min(...drawn.map((l) => Math.min(l.points[0]?.t ?? Infinity, l.sensor[0]?.t ?? Infinity)));
 		const from = range.days ? now - range.days * 86_400_000 : Number.isFinite(first) ? first : now - 30 * 86_400_000;
 		return {
 			tank: { id: tank.id, name: tank.name },
@@ -101,9 +104,9 @@ export const load: PageServerLoad = async ({ locals, parent, url, cookies, isDat
 			all: {
 				lines: drawn,
 				// tested in this range but nothing to hold them against
-				noTarget: lines.filter((l) => l.points.length && l.band.min == null && l.band.max == null).map((l) => l.name),
+				noTarget: lines.filter((l) => has(l) && l.band.min == null && l.band.max == null).map((l) => l.name),
 				// nothing in this range: is it the range, or are there no tests yet?
-				anyEver: latest.size > 0,
+				anyEver: latest.size > 0 || live.size > 0,
 				from,
 				to: now,
 				markers: markersOf(eventsFrom(from))

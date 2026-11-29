@@ -143,6 +143,18 @@ test('a sensor charts without a hand-logged test', async ({ page }, info) => {
 	await expect(page.locator('.stat').filter({ hasText: 'Latest' })).toHaveCount(0);
 	await expect(page.getByText('Charts appear after your second test.')).toHaveCount(0);
 
+	// #370: and on the all-parameters chart, in temperature's colour, read out on hover
+	await open(page, `/charts?tank=${tankId}&p=all`);
+	const all = page.locator('.chart-card');
+	await expect(all.locator('svg polyline.sensor')).toHaveCount(1);
+	const line = (await all.locator('svg polyline.sensor').boundingBox())!;
+	const plot = (await all.locator('.plot').boundingBox())!;
+	await all.locator('.plot').hover({ position: { x: line.x + line.width / 2 - plot.x, y: 40 } });
+	const allReadout = all.locator('.readout');
+	await expect(allReadout).toContainText('Sensor');
+	await expect(allReadout).toContainText(/Temp\w*\s*\d+ °F/);
+	await expect(allReadout.locator('.r-link')).toHaveCount(0);
+
 	// the dashboard's trend draws from the sensor too
 	await open(page, `/?tank=${tankId}`);
 	await expect(page.locator('svg polyline.sensor')).toHaveCount(1);

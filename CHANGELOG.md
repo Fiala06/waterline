@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **Sensors on the all-parameters chart.** A probe's readings, such as a Shelly temperature probe, now show on the chart of every parameter too, as a thin line in that parameter's colour. Hover or tap near it to read the sensor at that time: [Charts › All parameters](/charts?p=all).
+
 ## 1.24.5 · 2026-11-29
 
 - **Read a sensor's line on a chart.** Hover, tap or drag along a probe's grey line, such as a Shelly temperature probe, and the chart reads it out: the temperature, when it was taken and whether it's in range. A hand-logged test near the pointer is still read first: [Charts](/charts).

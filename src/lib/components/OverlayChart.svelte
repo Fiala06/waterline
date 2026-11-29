@@ -6,6 +6,8 @@
 		decimals: number;
 		band: { min: number | null; max: number | null };
 		points: { t: number; v: number; href?: string }[];
+		/** a probe's samples (#370): a thin line in the parameter's colour */
+		sensor?: { t: number; v: number; lo?: number; hi?: number }[];
 	}
 
 	/** A parameter's colour and dash: seven hues in a fixed order, then the same seven dashed. */
@@ -20,7 +22,9 @@
 	// is one band across them all, High above it and Low below, as on a single
 	// parameter's chart. No numbers up the side; hover, tap or drag (or the arrow
 	// keys) for a crosshair and a readout of every reading in that test, each
-	// with its value and status. A click (or Enter) opens the test.
+	// with its value and status. A click (or Enter) opens the test. A probe's
+	// samples are a thin line in their parameter's colour; near one, the readout
+	// is the sensors' readings at that time instead (#370).
 	import type { Snippet } from 'svelte';
 	import { paramStatus, statusShort } from '$lib/status';
 	import { formatNumber } from '$lib/units';
@@ -83,12 +87,15 @@
 			.map((l) => ({
 				...l,
 				style: seriesStyle(Math.max(0, order.indexOf(l.id))),
-				drawn: l.points.map((p) => ({ ...p, pos: targetPosition(p.v, l.band) ?? TARGET_BAND.lo }))
+				drawn: l.points.map((p) => ({ ...p, pos: targetPosition(p.v, l.band) ?? TARGET_BAND.lo })),
+				samples: (l.sensor ?? []).map((p) => ({ ...p, pos: targetPosition(p.v, l.band) ?? TARGET_BAND.lo }))
 			}))
 	);
 
 	// the tests across every parameter shown, left to right: the readout steps through these
 	const times = $derived([...new Set(shown.flatMap((l) => l.points.map((p) => p.t)))].sort((a, b) => a - b));
+	// every sensor sample shown, left to right: the pointer can land on these too
+	const sampleTimes = $derived([...new Set(shown.flatMap((l) => l.samples.map((p) => p.t)))].sort((a, b) => a - b));
 
 	const zones = $derived(
 		[
@@ -106,7 +113,8 @@
 		xs: () => times.map(x),
 		href: (): string | undefined => hotHref,
 		// another range, or a parameter shown or hidden: start over
-		series: () => times
+		series: () => times,
+		extra: () => sampleTimes.map(x)
 	});
 	const active = $derived(pointer.active);
 	const hotT = $derived(active != null ? (times[active] ?? null) : null);
@@ -120,6 +128,18 @@
 		});
 	});
 	const hotHref = $derived(hot.find((r) => r.href)?.href);
+	// near a sensor's line: each sensor's sample at that time (within a few pixels)
+	const sensorT = $derived(pointer.extra != null ? (sampleTimes[pointer.extra] ?? null) : null);
+	const hotSamples = $derived.by(() => {
+		if (sensorT == null) return [];
+		return shown.flatMap((l) => {
+			if (!l.samples.length) return [];
+			const p = l.samples.reduce((a, b) => (Math.abs(b.t - sensorT) < Math.abs(a.t - sensorT) ? b : a));
+			if (Math.abs(x(p.t) - x(sensorT)) > 6) return [];
+			const st = paramStatus(p.v, l.band);
+			return [{ id: l.id, name: l.name, color: l.style.color, dash: l.style.dash, t: p.t, pos: p.pos, value: `${formatNumber(p.v, l.decimals)}${l.unit ? ` ${l.unit}` : ''}`, level: st.level, status: statusShort(st) }];
+		});
+	});
 	const spoken = $derived.by(() => {
 		const t = times[active ?? times.length - 1];
 		if (t == null) return 'No readings';
@@ -162,8 +182,14 @@
 			{/each}
 			<ChartMarkerLines {markers} {x} top={TOP} {baseline} {selected} />
 			{#if hotT != null}<line x1={x(hotT)} x2={x(hotT)} y1={TOP - 4} y2={baseline} class="guide"></line>{/if}
+			{#if sensorT != null}<line x1={x(sensorT)} x2={x(sensorT)} y1={TOP - 4} y2={baseline} class="guide"></line>{/if}
 			{#each shown as l (l.id)}
 				<g class="series" class:faded={focus != null && focus !== l.id} data-param={l.name}>
+					{#if l.samples.length > 1}
+						<polyline class="sensor" points={l.samples.map((p) => `${x(p.t).toFixed(1)},${y(p.pos).toFixed(1)}`).join(' ')} fill="none" stroke={l.style.color} stroke-width="1.25" stroke-linejoin="round"></polyline>
+					{:else if l.samples.length === 1}
+						<rect class="sensor-dot" x={x(l.samples[0].t) - 2.5} y={y(l.samples[0].pos) - 2.5} width="5" height="5" fill={l.style.color}></rect>
+					{/if}
 					{#if l.drawn.length > 1}
 						<polyline
 							class={l.style.dash ? 'dashed' : 'trace'}
@@ -183,6 +209,9 @@
 			{#each hot as r (r.id)}
 				<rect x={x(hotT!) - 6} y={y(r.pos) - 6} width="12" height="12" class="hot" fill={r.color}></rect>
 			{/each}
+			{#each hotSamples as r (r.id)}
+				<rect x={x(r.t) - 4} y={y(r.pos) - 4} width="8" height="8" class="hot" fill={r.color}></rect>
+			{/each}
 			<ChartDateAxis {from} {to} {x} left={LEFT} right={RIGHT} {width} {baseline} height={h} {timeZone} titled />
 		</svg>
 		{#if hotT != null && hot.length}
@@ -190,6 +219,17 @@
 				<span class="r-when">{when(hotT)}</span>
 				<ul class="rows">
 					{#each [...hot].sort((a, b) => b.pos - a.pos) as r (r.id)}
+						<li>
+							<i class:dashed={r.dash} style:--key={r.color}></i><span class="r-name">{r.name}</span><span class="r-value num">{r.value}</span><span class="r-status status-{r.level}">{r.status}</span>
+						</li>
+					{/each}
+				</ul>
+			</ChartReadout>
+		{:else if sensorT != null && hotSamples.length}
+			<ChartReadout latest={false} kicker="Sensor" style="left:{tipLeft(x(sensorT), tipW, width)}px;top:{TOP}px" wide bind:tipWidth={tipW}>
+				<span class="r-when">{when(sensorT)}</span>
+				<ul class="rows">
+					{#each [...hotSamples].sort((a, b) => b.pos - a.pos) as r (r.id)}
 						<li>
 							<i class:dashed={r.dash} style:--key={r.color}></i><span class="r-name">{r.name}</span><span class="r-value num">{r.value}</span><span class="r-status status-{r.level}">{r.status}</span>
 						</li>
@@ -247,6 +287,10 @@
 	.dot {
 		stroke: var(--bg);
 		stroke-width: 1.5;
+	}
+	/* a probe's samples: thinner and fainter than the tests' line */
+	.sensor {
+		stroke-opacity: 0.7;
 	}
 	.hot {
 		stroke: var(--bg);
