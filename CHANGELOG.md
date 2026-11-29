@@ -11,6 +11,10 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+## 1.25.1 · 2026-11-29
+
+- **Recalculating past doses is harder to miss.** The page now says the Recalculate button comes with the preview, the preview says plainly that nothing has changed yet, and the button sits above the list of entries instead of below it: [Equipment](/tanks/current/equipment).
+
 ## 1.25.0 · 2026-11-29
 
 - **Calibrate a doser's pump.** Run the pump for a set time, measure what came out, and Waterline works out its rate (60 s and 2.2 mL is 2.2 mL/min). From then a dose's amount and its run time can't drift apart: change the amount and the run time follows, or change the run time and the amount follows, rounded to whole seconds and showing what that run really delivers. Each dose is logged as its run time at the pump's rate, and so are partial or manual runs a smart plug reports. A doser you haven't calibrated works as before, with a prompt on its card. Open a doser and choose Calibrate the pump: [Equipment](/tanks/current/equipment).

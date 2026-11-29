@@ -224,7 +224,7 @@ export function eventTitle(e: EventLike, prefs: UnitPrefs): string {
 			// a doser's pump calibrated (#371): "Calibrated Kamoer X1 · 2 → 2.2 mL/min", and its past doses recalculated at that rate
 			if (d.action === 'calibrated') {
 				const rate = typeof d.rate === 'number' ? `${d.rate} mL/min` : '';
-				return `Calibrated ${str(d.item) || 'doser'}${rate ? ` · ${typeof d.rate_was === 'number' ? `${d.rate_was} → ` : ''}${rate}` : ''}`;
+				return `Calibrated ${str(d.item) || 'doser'}${rate ? ` · ${typeof d.rate_was === 'number' && d.rate_was !== d.rate ? `${d.rate_was} → ` : ''}${rate}` : ''}`;
 			}
 			if (d.action === 'recalculated') {
 				const n = typeof d.count === 'number' ? d.count : 0;

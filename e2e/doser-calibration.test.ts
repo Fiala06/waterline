@@ -48,7 +48,15 @@ test("a doser's pump is calibrated, and its doses follow the rate", async ({ pag
 
 	// The dose logged before stays as it was, until it's recalculated: a preview first
 	await expect(page.getByRole('heading', { name: 'Recalculate past doses' })).toBeVisible();
+	// with the days it offers (since it was installed, to today): the dose two days on isn't among them
+	await page.getByRole('button', { name: 'Preview' }).click();
+	await expect(page.getByRole('heading', { name: 'Preview · 0 of 0 would change' })).toBeVisible();
+	await expect(page.getByText('This doser logged no doses in those days.')).toBeVisible();
 	await open(page, `${base}/equipment/${page.url().split('/equipment/')[1].split('/')[0]}/calibrate?from=${day(-1).slice(0, 10)}&to=${day(3).slice(0, 10)}`);
+	await expect(page.getByRole('heading', { name: 'Preview · 1 of 1 would change' })).toBeVisible();
+	// the Preview button keeps the days picked and shows the same
+	await page.getByRole('button', { name: 'Preview' }).click();
+	await expect(page).toHaveURL(/from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d/);
 	await expect(page.getByRole('heading', { name: 'Preview · 1 of 1 would change' })).toBeVisible();
 	await expect(page.getByText('0.5 mL → 2.2 mL · ran 1 min · from its settings then')).toBeVisible();
 	await open(page, `/history?tank=${tankId}`);

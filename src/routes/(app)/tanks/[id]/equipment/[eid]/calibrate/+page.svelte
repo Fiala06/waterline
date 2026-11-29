@@ -91,10 +91,19 @@
 						</div>
 					</div>
 					{#if data.recalc.error}<span class="error-text" role="alert">✕ {data.recalc.error}</span>{/if}
-					<button class="btn">Preview</button>
+					<button class="btn">Preview what would change</button>
+					{#if !data.recalc.rows}<span class="hint">Nothing changes until you confirm: the preview lists each dose, with a button to recalculate them.</span>{/if}
 				</form>
 				{#if data.recalc.rows}
 					<h3 class="kicker sub">Preview · {data.recalc.count} of {data.recalc.rows.length} would change</h3>
+					{#if data.canChange && data.recalc.count}
+						<form method="POST" action="?/recalculate" class="apply" use:enhance={busyEnhance((b) => (busy = b))}>
+							<input type="hidden" name="from" value={data.recalc.from} />
+							<input type="hidden" name="to" value={data.recalc.to} />
+							<span class="hint"><b>Nothing has changed yet.</b> Check the list below, then confirm. Each entry keeps its old amount beside the new one, and History gets a line for the change. Stock worked out from doses follows.</span>
+							<button class="btn btn-primary btn-lg" disabled={busy}>Recalculate {data.recalc.count} dose{data.recalc.count === 1 ? '' : 's'}</button>
+						</form>
+					{/if}
 					{#each data.recalc.rows as r (r.id)}
 						<a class="entry" href="/entries/event/{r.id}">
 							<span class="top"><b>{r.product}</b><span class="when">{r.when}</span></span>
@@ -106,14 +115,6 @@
 						</a>
 					{/each}
 					{#if !data.recalc.rows.length}<p class="hint pad">This doser logged no doses in those days.</p>{/if}
-					{#if data.canChange && data.recalc.count}
-						<form method="POST" action="?/recalculate" class="apply" use:enhance={busyEnhance((b) => (busy = b))}>
-							<input type="hidden" name="from" value={data.recalc.from} />
-							<input type="hidden" name="to" value={data.recalc.to} />
-							<span class="hint">Each entry keeps its old amount beside the new one, and History gets a line for the change. Stock worked out from doses follows.</span>
-							<button class="btn btn-primary btn-lg" disabled={busy}>Recalculate {data.recalc.count} dose{data.recalc.count === 1 ? '' : 's'}</button>
-						</form>
-					{/if}
 				{/if}
 			</section>
 		{/if}
@@ -221,7 +222,7 @@
 		align-self: flex-start;
 	}
 	.apply {
-		margin-top: 16px;
+		margin: 12px 0 8px;
 	}
 	.entry {
 		display: flex;
