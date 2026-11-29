@@ -10,7 +10,7 @@ vi.mock('$env/dynamic/private', () => ({ env: { DATA_DIR: dir } }));
 const { db } = await import('./db');
 const { users } = await import('./db/schema');
 const { eq } = await import('drizzle-orm');
-const { createDevicePoll, DeviceUnreachable, MAX_SENSORS, discoverEsphome, guessParameter, listDevicePolls, parseDeviceUrl, parseEvents, pollAllDevices, pollDevice, readEsphomeSensor, removeDevicePoll, sensorFromJson } = await import('./devices');
+const { createDevicePoll, DeviceUnreachable, MAX_SENSORS, discoverEsphome, guessParameter, listDevicePolls, parseDeviceUrl, parseEvents, pollAllDevices, pollDevice, readEsphomeSensor, removeDevicePoll, sensorFromJson, sensorPath } = await import('./devices');
 const { latestSamples } = await import('./sensors');
 const { createTank, listParams, setArchived } = await import('./tanks');
 const { upsertUser } = await import('./users');
@@ -22,19 +22,36 @@ const tank = createTank(user, { name: 'Shrimp bowl', type: 'freshwater', nominal
 const temp = listParams(tank.id).find((p) => p.key === 'temp')!;
 
 /** An ESPHome web server: the event stream on connecting, and a sensor on request. */
-const SENSORS: Record<string, { name: string; value: number; uom: string }> = {
+const SENSORS: Record<string, { name: string; device?: string; value: number; uom: string }> = {
 	temperature_probe: { name: 'Temperature Probe', value: 23.6, uom: '°C' },
 	board_temperature: { name: 'Board Temperature', value: 34.91, uom: '°C' },
 	food_probe: { name: 'Food Probe', value: NaN, uom: '°C' }
 };
-const sensorJson = (id: string, all: boolean) => {
-	const s = SENSORS[id];
-	return { id: `sensor-${id}`, value: Number.isNaN(s.value) ? 'NaN' : s.value, state: Number.isNaN(s.value) ? 'NA' : `${s.value} ${s.uom}`, ...(all ? { name: s.name, uom: s.uom } : {}) };
+/** One more on firmware that has sub-devices, with a name that needs encoding. */
+const SUMP = { sump_temperature: { name: 'Température du bac', device: 'Sump', value: 25, uom: '°C' } };
+/**
+ * How the firmware names its sensors: by object id (up to ESPHome 2026.1.3),
+ * by object id with the name id beside it and both answering (to 2026.8), or
+ * by name alone (since).
+ */
+type Firmware = 'legacy' | 'both' | 'named';
+const sensorsOf = (fw: Firmware) => (fw === 'legacy' ? SENSORS : { ...SENSORS, ...SUMP });
+const nameIdOf = (s: { name: string; device?: string }) => `${s.device ? `${s.device}/` : ''}${s.name}`;
+const sensorJson = (id: string, all: boolean, fw: Firmware = 'legacy') => {
+	const s = sensorsOf(fw)[id];
+	return {
+		id: fw === 'named' ? `sensor/${nameIdOf(s)}` : `sensor-${id}`,
+		...(fw === 'both' ? { name_id: `sensor/${nameIdOf(s)}` } : {}),
+		value: Number.isNaN(s.value) ? 'NaN' : s.value,
+		state: Number.isNaN(s.value) ? 'NA' : `${s.value} ${s.uom}`,
+		...(all ? { name: s.name, ...(s.device && fw !== 'legacy' ? { device: s.device } : {}), uom: s.uom } : {})
+	};
 };
-const stream = () =>
-	[`event: ping\ndata: ${JSON.stringify({ title: 'Apollo TEMP-1 20f0ac' })}\n`, ...Object.keys(SENSORS).map((id) => `event: state\ndata: ${JSON.stringify(sensorJson(id, true))}\n`)].join('\n') + '\n';
+const stream = (fw: Firmware = 'legacy') =>
+	[`event: ping\ndata: ${JSON.stringify({ title: 'Apollo TEMP-1 20f0ac' })}\n`, ...Object.keys(sensorsOf(fw)).map((id) => `event: state\ndata: ${JSON.stringify(sensorJson(id, true, fw))}\n`)].join('\n') + '\n';
 
-function device(opts: { auth?: string; hang?: boolean; status?: number } = {}) {
+function device(opts: { auth?: string; hang?: boolean; status?: number; firmware?: Firmware } = {}) {
+	const fw = opts.firmware ?? 'legacy';
 	const calls: { url: string; auth: string | null }[] = [];
 	const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
 		const url = String(input);
@@ -53,10 +70,14 @@ function device(opts: { auth?: string; hang?: boolean; status?: number } = {}) {
 				});
 				return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
 			}
-			return new Response(stream(), { headers: { 'content-type': 'text/event-stream' } });
+			return new Response(stream(fw), { headers: { 'content-type': 'text/event-stream' } });
 		}
-		const m = /\/sensor\/([a-z0-9_]+)$/.exec(u.pathname);
-		if (m && SENSORS[m[1]]) return Response.json(sensorJson(m[1], u.searchParams.get('detail') === 'all'));
+		const m = /^\/sensor\/(.+)$/.exec(u.pathname);
+		// the device decodes each part of the address, then compares
+		const asked = m ? m[1].split('/').map(decodeURIComponent).join('/') : '';
+		const all = sensorsOf(fw);
+		const id = Object.keys(all).find((k) => (fw !== 'named' && k === asked) || (fw !== 'legacy' && nameIdOf(all[k]) === asked));
+		if (id) return Response.json(sensorJson(id, u.searchParams.get('detail') === 'all', fw));
 		return new Response('Not found', { status: 404 });
 	}) as typeof fetch;
 	return { fetcher, calls };
@@ -86,6 +107,36 @@ describe('polled devices', () => {
 		expect(sensorFromJson({ id: 'binary_sensor-door', value: true, state: 'ON' })).toBeNull();
 		expect(sensorFromJson({ id: 'sensor-../x', value: 1, state: '1' })).toBeNull();
 		expect(sensorFromJson('nope')).toBeNull();
+	});
+
+	it("reads a sensor named the way ESPHome 2026.8 does, by its name", () => {
+		// the id is the name as configured, spaces and UTF-8 included; a sub-device's comes after its name
+		expect(sensorFromJson({ id: 'sensor/Temperature Probe', value: 23.6, state: '23.6 °C' })).toEqual({ objectId: 'Temperature Probe', nameId: 'Temperature Probe', name: 'Temperature Probe', value: 23.6, unit: '°C', state: '23.6 °C' });
+		expect(sensorFromJson({ id: 'sensor/Sump/Température du bac', value: 25, state: '25 °C', name: 'Température du bac', device: 'Sump', uom: '°C' })).toEqual({
+			objectId: 'Sump/Température du bac',
+			nameId: 'Sump/Température du bac',
+			name: 'Température du bac',
+			value: 25,
+			unit: '°C',
+			state: '25 °C'
+		});
+		expect(sensorFromJson({ id: 'sensor/Sump/Température du bac', value: 25, state: '25 °C' })).toMatchObject({ name: 'Température du bac' });
+		// in between (2026.1.3 to 2026.8): the object id, with the name id beside it
+		expect(sensorFromJson({ id: 'sensor-temperature_probe', name_id: 'sensor/Temperature Probe', value: 23.6, state: '23.6 °C' })).toMatchObject({ objectId: 'temperature_probe', nameId: 'Temperature Probe' });
+		expect(sensorFromJson({ id: 'sensor-temperature_probe', name_id: 'sensor/../x', value: 1, state: '1' })).toEqual({ objectId: 'temperature_probe', name: 'temperature probe', value: 1, unit: null, state: '1' });
+		// other kinds of entity, and ids that would lead somewhere else
+		expect(sensorFromJson({ id: 'binary_sensor/Door', value: true, state: 'ON' })).toBeNull();
+		expect(sensorFromJson({ id: 'text_sensor/Version', value: '1', state: '1' })).toBeNull();
+		for (const id of ['sensor/', 'sensor/..', 'sensor/../events', 'sensor/Sump/..', 'sensor/a/b/c', 'sensor//x', 'sensor/x/', 'sensor/a\nb']) expect(sensorFromJson({ id, value: 1, state: '1' })).toBeNull();
+	});
+
+	it('asks for a sensor at its id, URL-encoded, and never outside /sensor/', () => {
+		expect(sensorPath('temperature_probe')).toBe('temperature_probe');
+		expect(sensorPath('Temperature Probe')).toBe('Temperature%20Probe');
+		expect(sensorPath('Sump/Température du bac')).toBe('Sump/Temp%C3%A9rature%20du%20bac');
+		expect(sensorPath('pH? #1 50% & more')).toBe('pH%3F%20%231%2050%25%20%26%20more');
+		expect(sensorPath('a\\b')).toBe('a%5Cb');
+		for (const id of ['', '.', '..', '../x', 'x/..', 'a/b/c', '/x', 'x/', 'a\tb', 'x'.repeat(251), '\ud800']) expect(sensorPath(id)).toBeNull();
 	});
 
 	it('guesses the parameter from the unit, then the name, and leaves the board alone', () => {
@@ -119,6 +170,92 @@ describe('polled devices', () => {
 		expect(d.calls[0].url).toBe('http://probe/events');
 		const hanging = await discoverEsphome('http://probe', null, device({ hang: true }).fetcher, 200);
 		expect(hanging.sensors).toHaveLength(3);
+	});
+
+	it('finds and reads the sensors of a device on ESPHome 2026.8, by name', async () => {
+		const d = device({ firmware: 'named' });
+		const found = await discoverEsphome('http://probe', null, d.fetcher);
+		expect(found.sensors.map((s) => [s.objectId, s.nameId, s.name, s.value, s.unit])).toEqual([
+			['Temperature Probe', 'Temperature Probe', 'Temperature Probe', 23.6, '°C'],
+			['Board Temperature', 'Board Temperature', 'Board Temperature', 34.91, '°C'],
+			['Food Probe', 'Food Probe', 'Food Probe', null, '°C'],
+			['Sump/Température du bac', 'Sump/Température du bac', 'Température du bac', 25, '°C']
+		]);
+		// kept as found, and read at its name, encoded; a sub-device's behind its sub-device
+		const row = createDevicePoll(user.id, { tankId: tank.id, name: 'Named', url: 'http://probe', sensors: [{ ...found.sensors[0], parameter: 'temp' }, { ...found.sensors[3], parameter: 'ph' }].map(({ objectId, nameId, name, parameter, unit }) => ({ objectId, nameId, name, parameter, unit })), auth: null });
+		d.calls.length = 0;
+		expect(await pollDevice(row.id, d.fetcher, Date.parse('2026-10-12T10:00:00Z'))).toMatchObject({ ok: true, error: null });
+		expect(d.calls.map((c) => c.url)).toEqual(['http://probe/sensor/Temperature%20Probe?detail=all', 'http://probe/sensor/Sump/Temp%C3%A9rature%20du%20bac?detail=all']);
+		// a sensor that's gone is asked for once, and never by its bare name: that could be another sub-device's
+		d.calls.length = 0;
+		await expect(readEsphomeSensor('http://probe', { objectId: 'Sump/Gone', nameId: 'Sump/Gone', name: 'Temperature Probe', unit: null }, null, d.fetcher)).rejects.toThrow('The device has no sensor "Temperature Probe" any more.');
+		expect(d.calls).toHaveLength(1);
+		removeDevicePoll(user.id, row.id);
+	});
+
+	it('keeps reading a device found by object id once its firmware names sensors', async () => {
+		const sensors = [
+			{ objectId: 'temperature_probe', name: 'Temperature Probe', parameter: 'temp', unit: '°C' },
+			{ objectId: 'food_probe', name: 'Food Probe', parameter: 'temp', unit: '°C' }
+		];
+		const row = createDevicePoll(user.id, { tankId: tank.id, name: 'Updated', url: 'http://probe', sensors, auth: null });
+		const t0 = Date.parse('2026-10-12T12:00:00Z');
+		const stored = () => listDevicePolls(user.id).find((d) => d.id === row.id)!.sensors;
+
+		// old firmware: the object id answers, and there's no name id to learn
+		const old = device();
+		expect(await pollDevice(row.id, old.fetcher, t0)).toMatchObject({ ok: true, stored: 1 });
+		expect(stored()).toEqual(sensors);
+
+		// updated to 2026.8: the object id is gone (404), the name it was kept with answers
+		const updated = device({ firmware: 'named' });
+		expect(await pollDevice(row.id, updated.fetcher, t0 + 300_000)).toEqual({ ok: true, stored: 1, error: null });
+		expect(updated.calls.map((c) => c.url)).toEqual([
+			'http://probe/sensor/temperature_probe?detail=all',
+			'http://probe/sensor/Temperature%20Probe?detail=all',
+			'http://probe/sensor/food_probe?detail=all',
+			'http://probe/sensor/Food%20Probe?detail=all'
+		]);
+		// what answered is remembered, a sensor with no value included: by name straight away from then on
+		expect(stored()).toEqual([
+			{ ...sensors[0], nameId: 'Temperature Probe' },
+			{ ...sensors[1], nameId: 'Food Probe' }
+		]);
+		updated.calls.length = 0;
+		expect(await pollDevice(row.id, updated.fetcher, t0 + 600_000)).toMatchObject({ ok: true, stored: 1 });
+		expect(updated.calls.map((c) => c.url)).toEqual(['http://probe/sensor/Temperature%20Probe?detail=all', 'http://probe/sensor/Food%20Probe?detail=all']);
+
+		// put back to old firmware: no names there, so the object id again
+		old.calls.length = 0;
+		expect(await pollDevice(row.id, old.fetcher, t0 + 900_000)).toMatchObject({ ok: true, stored: 1 });
+		expect(old.calls.map((c) => c.url)).toEqual([
+			'http://probe/sensor/Temperature%20Probe?detail=all',
+			'http://probe/sensor/temperature_probe?detail=all',
+			'http://probe/sensor/Food%20Probe?detail=all',
+			'http://probe/sensor/food_probe?detail=all'
+		]);
+		removeDevicePoll(user.id, row.id);
+	});
+
+	it('learns the name id from firmware that sends both, sub-devices included, before the object id goes', async () => {
+		const both = device({ firmware: 'both' });
+		const found = await discoverEsphome('http://probe', null, both.fetcher);
+		expect(found.sensors.map((s) => [s.objectId, s.nameId])).toEqual([
+			['temperature_probe', 'Temperature Probe'],
+			['board_temperature', 'Board Temperature'],
+			['food_probe', 'Food Probe'],
+			['sump_temperature', 'Sump/Température du bac']
+		]);
+		// a device kept before Waterline knew of name ids: the first read on such firmware fills them in
+		const row = createDevicePoll(user.id, { tankId: tank.id, name: 'Both', url: 'http://probe', sensors: [{ objectId: 'sump_temperature', name: 'Température du bac', parameter: 'temp', unit: '°C' }], auth: null });
+		const t0 = Date.parse('2026-10-12T14:00:00Z');
+		expect(await pollDevice(row.id, both.fetcher, t0)).toMatchObject({ ok: true, stored: 1 });
+		expect(listDevicePolls(user.id).find((d) => d.id === row.id)!.sensors[0]).toMatchObject({ objectId: 'sump_temperature', nameId: 'Sump/Température du bac' });
+		// so after the update to 2026.8 it's found behind its sub-device, where its bare name wouldn't be
+		const updated = device({ firmware: 'named' });
+		expect(await pollDevice(row.id, updated.fetcher, t0 + 300_000)).toMatchObject({ ok: true, stored: 1 });
+		expect(updated.calls.map((c) => c.url)).toEqual(['http://probe/sensor/Sump/Temp%C3%A9rature%20du%20bac?detail=all']);
+		removeDevicePoll(user.id, row.id);
 	});
 
 	it('says in plain words when a device can\'t be found or read', async () => {

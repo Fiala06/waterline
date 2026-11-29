@@ -243,3 +243,47 @@ test('a device is read from its own web page', async ({ page }, info) => {
 	await expect(page.getByRole('status')).toContainText("Apollo TEMP-1 20f0ac isn't read any more");
 	await expect(page.getByText('No device is read directly yet.')).toBeVisible();
 });
+
+// The same probe on ESPHome 2026.8 or later (the stand-in at /dev/esphome/named):
+// a sensor's id is its name as configured, spaces and accents included, behind
+// its sub-device's name when it's on one, and it's read at that name.
+test('a device that names its sensors is read by name', async ({ page }, info) => {
+	await newKeeperWithTank(page, `named-${info.project.name}`);
+	const tankId = new URL(page.url()).searchParams.get('tank')!;
+	await open(page, `/entries/test/new?tank=${tankId}`);
+	await page.getByLabel('Temperature', { exact: true }).fill('78');
+	await page.getByRole('button', { name: 'Save 1 reading' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Saved 1 reading');
+
+	await open(page, '/settings/sensors');
+	await page.getByLabel('Device address').fill(`${new URL(page.url()).origin}/dev/esphome/named`);
+	await page.getByRole('button', { name: 'Find sensors' }).click();
+	await expect(page.getByRole('heading', { name: '✓ Found Apollo TEMP-1 20f0ac · 5 sensors' })).toBeVisible();
+	const probe = page.getByRole('checkbox', { name: 'Temperature Probe 23.6 °C' });
+	const sump = page.getByRole('checkbox', { name: 'Température du bac 25 °C' });
+	await expect(probe).toBeChecked();
+	await expect(sump).toBeChecked();
+	await expect(page.getByLabel('Parameter for Température du bac')).toHaveValue('temp');
+	await expect(page.getByRole('checkbox', { name: 'Board Humidity 29.23 %' })).not.toBeChecked();
+
+	// nothing ticked: the list comes back as it was, names and all
+	await probe.uncheck({ force: true });
+	await sump.uncheck({ force: true });
+	await page.getByRole('button', { name: 'Start reading' }).click();
+	await expect(page.getByText('✕ Tick at least one sensor.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: '✓ Found Apollo TEMP-1 20f0ac · 5 sensors' })).toBeVisible();
+	await expect(page.getByLabel('Parameter for Température du bac')).toHaveValue('temp');
+
+	// the sub-device's sensor alone: read at /sensor/Sump/Temp%C3%A9rature%20du%20bac
+	await sump.check({ force: true });
+	await page.getByRole('button', { name: 'Start reading' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Apollo TEMP-1 20f0ac added · 1 reading in');
+	await expect(page.getByText('Reads Température du bac → Temperature into Riverbed 40')).toBeVisible();
+	await expect(page.getByText(/✓ OK · read/)).toBeVisible();
+	await open(page, `/?tank=${tankId}`);
+	await expect(page.getByText(/● Live 77 °F/).first()).toBeVisible();
+
+	await open(page, '/settings/sensors');
+	await page.getByRole('button', { name: 'Read now Apollo TEMP-1 20f0ac' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Apollo TEMP-1 20f0ac read · 0 readings in');
+});

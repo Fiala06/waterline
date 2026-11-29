@@ -227,15 +227,18 @@ sensor:
 				<fieldset class="sensors" aria-describedby={addErr.sensors ? 'd-sensors-e' : undefined}>
 					<legend class="label">Sensors to read into {found.tankName}, and which parameter each one is</legend>
 					<ul class="sensor-list">
-						{#each found.sensors as s (s.objectId)}
+						{#each found.sensors as s, n (s.objectId)}
+							<!-- a sensor's id may be its name, spaces and all: the fields are named by the row -->
 							<li class="sensor-row">
-								<input type="hidden" name="all" value={s.objectId} />
-								<input type="hidden" name="name-{s.objectId}" value={s.name} />
-								<input type="hidden" name="unit-{s.objectId}" value={s.unit ?? ''} />
-								<input type="hidden" name="state-{s.objectId}" value={s.state} />
-								<label class="check-row"><input type="checkbox" name="sensor" value={s.objectId} checked={s.checked} /><span>{s.name} <span class="mono hint-code">{s.state}</span></span></label>
-								<label class="sr-only" for="p-{s.objectId}">Parameter for {s.name}</label>
-								<select class="input" id="p-{s.objectId}" name="param-{s.objectId}">
+								<input type="hidden" name="all" value={n} />
+								<input type="hidden" name="id-{n}" value={s.objectId} />
+								<input type="hidden" name="nameid-{n}" value={s.nameId ?? ''} />
+								<input type="hidden" name="name-{n}" value={s.name} />
+								<input type="hidden" name="unit-{n}" value={s.unit ?? ''} />
+								<input type="hidden" name="state-{n}" value={s.state} />
+								<label class="check-row"><input type="checkbox" name="sensor" value={n} checked={s.checked} /><span>{s.name} <span class="mono hint-code">{s.state}</span></span></label>
+								<label class="sr-only" for="p-{n}">Parameter for {s.name}</label>
+								<select class="input" id="p-{n}" name="param-{n}">
 									<option value="">Which parameter?</option>
 									{#each found.params as p, i (i)}
 										<option value={p.label} selected={p.label === s.guess}>{p.name}</option>

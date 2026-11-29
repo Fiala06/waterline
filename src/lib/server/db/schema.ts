@@ -1238,10 +1238,15 @@ export type AssistantToken = typeof assistantTokens.$inferSelect;
  */
 /**
  * A sensor of a polled device and the tank parameter it feeds: the device's id for it
- * (ESPHome's object id), its name as the device shows it, the parameter's key or custom
- * name, and the unit the device reports in.
+ * (ESPHome's object id, or on ESPHome 2026.8 and later, which sends none, the same as
+ * `nameId`), its name as the device shows it, the parameter's key or custom name, and the
+ * unit the device reports in. `nameId` is what ESPHome 2026.1.3 and later read a sensor
+ * by: its name as configured, spaces and all, behind the sub-device's name and a slash
+ * when it's on one ("Temperature Probe", "Sump/Temperature Probe"). It's kept when the
+ * device is found, or from the first answer that carries it; without it the object id is
+ * asked for, then the name.
  */
-export type PolledSensor = { objectId: string; name: string; parameter: string; unit: string | null };
+export type PolledSensor = { objectId: string; nameId?: string; name: string; parameter: string; unit: string | null };
 
 /**
  * Devices Waterline reads itself: a device with its own web page (ESPHome's web

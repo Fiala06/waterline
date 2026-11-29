@@ -8,7 +8,7 @@ import { refuse, str } from '$lib/server/forms';
 import { logger } from '$lib/server/log';
 import { listAssistantTokens } from '$lib/server/assistant/tokens';
 import { tokenActions } from '$lib/server/assistant/token-actions';
-import { createDevicePoll, type DeviceAuth, discoverEsphome, DISCOVER_MS, guessParameter, listDevicePolls, MAX_DEVICES, MAX_SENSORS, parseDeviceUrl, pollDevice, pollingOff, removeDevicePoll } from '$lib/server/devices';
+import { createDevicePoll, type DeviceAuth, discoverEsphome, DISCOVER_MS, guessParameter, listDevicePolls, MAX_DEVICES, MAX_SENSORS, parseDeviceUrl, pollDevice, pollingOff, removeDevicePoll, sensorPath, uniqueSensors } from '$lib/server/devices';
 import { decrypt, encrypt } from '$lib/server/secrets';
 import { latestSamples, MIN_GAP_MS, sampleCounts } from '$lib/server/sensors';
 import { listParams, listTanks } from '$lib/server/tanks';
@@ -79,10 +79,21 @@ export const load: PageServerLoad = ({ locals, url }) => {
 };
 
 const paramLabel = (p: { key: string; name: string }) => (p.key === 'custom' ? p.name : p.key);
-const isObjectId = (s: string) => /^[a-z0-9_]+$/i.test(s);
 
 /** What the device's sensors look like on the page: what was found, each with the parameter guessed or chosen for it. */
-type FoundSensor = { objectId: string; name: string; state: string; value: number | null; unit: string | null; guess: string | null; checked: boolean };
+type FoundSensor = { objectId: string; nameId?: string; name: string; state: string; value: number | null; unit: string | null; guess: string | null; checked: boolean };
+
+// A sensor's id may be its name on the device, spaces, slashes and all, so the
+// form's fields are named by the row's place in the list (id-0, name-0, ...)
+// and the id rides along as a value.
+const isRow = (s: string) => /^\d{1,3}$/.test(s);
+/** The ids row i carried, untrimmed: null unless they could be a device's own. */
+function idsFromForm(form: FormData, i: string): { objectId: string; nameId?: string } | null {
+	const objectId = String(form.get(`id-${i}`) ?? '');
+	if (sensorPath(objectId) == null) return null;
+	const nameId = String(form.get(`nameid-${i}`) ?? '');
+	return { objectId, ...(sensorPath(nameId) != null ? { nameId } : {}) };
+}
 
 /** The found list again from what the form carried, when adding fails, so nothing picked is lost. */
 function foundFromForm(form: FormData, tank: { id: string; name: string }, url: string) {
@@ -90,18 +101,20 @@ function foundFromForm(form: FormData, tank: { id: string; name: string }, url: 
 	const sensors: FoundSensor[] = form
 		.getAll('all')
 		.map(String)
-		.filter(isObjectId)
-		.map((objectId) => {
-			const state = str(form, `state-${objectId}`);
+		.filter(isRow)
+		.flatMap((i) => {
+			const ids = idsFromForm(form, i);
+			if (!ids) return [];
+			const state = str(form, `state-${i}`);
 			const value = parseFloat(state);
 			return {
-				objectId,
-				name: str(form, `name-${objectId}`) || objectId,
+				...ids,
+				name: str(form, `name-${i}`) || ids.objectId,
 				state,
 				value: Number.isFinite(value) ? value : null,
-				unit: str(form, `unit-${objectId}`) || null,
-				guess: str(form, `param-${objectId}`) || null,
-				checked: ticked.has(objectId)
+				unit: str(form, `unit-${i}`) || null,
+				guess: str(form, `param-${i}`) || null,
+				checked: ticked.has(i)
 			};
 		});
 	return {
@@ -190,10 +203,15 @@ export const actions: Actions = {
 				auth = null;
 			}
 		}
-		const sensors: PolledSensor[] = [...new Set(form.getAll('sensor').map(String).filter(isObjectId))]
+		const sensors: PolledSensor[] = uniqueSensors(
+			[...new Set(form.getAll('sensor').map(String).filter(isRow))].flatMap((i) => {
+				const ids = idsFromForm(form, i);
+				// a name on the device is 120 bytes at most
+				return ids ? { ...ids, name: (str(form, `name-${i}`) || ids.objectId).slice(0, 120), parameter: str(form, `param-${i}`).slice(0, 80), unit: str(form, `unit-${i}`).slice(0, 20) || null } : [];
+			})
+		)
 			// a few past the limit is enough to say so
-			.slice(0, MAX_SENSORS + 1)
-			.map((objectId) => ({ objectId, name: (str(form, `name-${objectId}`) || objectId).slice(0, 80), parameter: str(form, `param-${objectId}`).slice(0, 80), unit: str(form, `unit-${objectId}`).slice(0, 20) || null }));
+			.slice(0, MAX_SENSORS + 1);
 		const errors: Record<string, string> = {};
 		const labels = new Set(listParams(tank.id, { all: true }).map(paramLabel));
 		if (!name) errors.name = "Name the device: it's shown as the readings' source.";

@@ -4,6 +4,11 @@
 // listening to its event stream for a moment (it sends every entity's state on
 // connecting); each run then asks /sensor/<id> for the ones mapped to a tank
 // parameter and stores what they report as sensor readings, apart from tests.
+// ESPHome names a sensor in one of two ways, and both are read: by its object
+// id ("sensor-temperature_probe", /sensor/temperature_probe) up to 2026.8, and
+// by its name as configured since ("sensor/Temperature Probe", or
+// "sensor/<device>/<name>" on a sub-device, read at that path URL-encoded);
+// 2026.1.3 to 2026.8 sent the first with the second beside it as name_id.
 // DEVICE_POLLING=off hides the feature and stops the reading.
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
@@ -32,7 +37,10 @@ const RUN_MS = 120_000;
 const AT_ONCE = 4;
 
 export interface FoundSensor {
+	/** the device's id for it: the object id where it sends one, else the same as nameId */
 	objectId: string;
+	/** "<name>" or "<device>/<name>", where the device says so (ESPHome 2026.1.3 and later) */
+	nameId?: string;
 	name: string;
 	/** null while the device has no value for it (ESPHome's "NA") */
 	value: number | null;
@@ -82,22 +90,54 @@ function unitOf(state: string, value: number | null): string | null {
 }
 
 /**
- * ESPHome's JSON for a sensor, from its event stream or /sensor/<id>: the id
- * is "sensor-<object id>", the value is "NaN" and the state "NA" while it has
- * none, and the name and unit come only with the full detail.
+ * Where a sensor is asked for under /sensor/, from its id: an object id as it
+ * is, a name id ("Temperature Probe", "Sump/Temperature Probe") with each part
+ * URL-encoded. Null for anything that couldn't be either, or that would lead
+ * out of /sensor/: more than a device and a name, an empty part, "." or "..",
+ * control characters. ESPHome allows no "/" in a name, and 120 bytes each.
+ */
+export function sensorPath(id: string): string | null {
+	if (!id || id.length > 250 || /[\u0000-\u001f\u007f]/.test(id)) return null;
+	const parts = id.split('/');
+	if (parts.length > 2 || parts.some((p) => !p || p === '.' || p === '..')) return null;
+	try {
+		return parts.map(encodeURIComponent).join('/');
+	} catch {
+		// half a surrogate pair: not a name a device sent
+		return null;
+	}
+}
+
+const LEGACY_PREFIX = 'sensor-';
+const NAMED_PREFIX = 'sensor/';
+
+/**
+ * ESPHome's JSON for a sensor, from its event stream or /sensor/<id>. The id
+ * is "sensor-<object id>" up to ESPHome 2026.8 (with "sensor/<name>" beside it
+ * as name_id from 2026.1.3), and "sensor/<name>" or "sensor/<device>/<name>"
+ * since. The value is "NaN" and the state "NA" while it has none, and the name
+ * and unit come only with the full detail.
  */
 export function sensorFromJson(raw: unknown, known?: { name?: string; unit?: string | null }): FoundSensor | null {
 	if (!raw || typeof raw !== 'object') return null;
 	const j = raw as Record<string, unknown>;
 	const id = typeof j.id === 'string' ? j.id : '';
-	if (!id.startsWith('sensor-')) return null;
-	const objectId = id.slice('sensor-'.length);
-	if (!/^[a-z0-9_]+$/i.test(objectId)) return null;
+	let objectId: string;
+	let nameId: string | undefined;
+	if (id.startsWith(NAMED_PREFIX)) {
+		objectId = nameId = id.slice(NAMED_PREFIX.length);
+		if (sensorPath(nameId) == null) return null;
+	} else if (id.startsWith(LEGACY_PREFIX)) {
+		objectId = id.slice(LEGACY_PREFIX.length);
+		if (!/^[a-z0-9_]+$/i.test(objectId)) return null;
+		const beside = typeof j.name_id === 'string' && j.name_id.startsWith(NAMED_PREFIX) ? j.name_id.slice(NAMED_PREFIX.length) : '';
+		if (sensorPath(beside) != null) nameId = beside;
+	} else return null;
 	const value = typeof j.value === 'number' && Number.isFinite(j.value) ? j.value : null;
 	const state = typeof j.state === 'string' ? j.state : value != null ? String(value) : 'NA';
-	const name = (typeof j.name === 'string' && j.name) || known?.name || objectId.replace(/_/g, ' ');
+	const name = (typeof j.name === 'string' && j.name) || known?.name || (nameId ? nameId.slice(nameId.indexOf('/') + 1) : objectId.replace(/_/g, ' '));
 	const unit = (typeof j.uom === 'string' && j.uom) || unitOf(state, value) || known?.unit || null;
-	return { objectId, name, value, unit, state };
+	return { objectId, ...(nameId ? { nameId } : {}), name, value, unit, state };
 }
 
 function headers(auth: DeviceAuth | null, accept: string): Record<string, string> {
@@ -210,8 +250,25 @@ async function discover(base: string, auth: DeviceAuth | null, fetcher: typeof f
 	return { title, sensors: [...sensors.values()] };
 }
 
+/** What's needed of a stored sensor to read it. */
+type ReadableSensor = Pick<PolledSensor, 'objectId' | 'nameId' | 'name' | 'unit'>;
+
+/**
+ * Where to ask for a sensor, in order, the next only when the device has
+ * nothing at the one before (404). By its name where the device has told it,
+ * then by its object id, for firmware put back to an older ESPHome. A sensor
+ * kept from older firmware has only its object id, which stops answering once
+ * the device is updated to ESPHome 2026.8: its name as the device showed it is
+ * tried then. That finds a sub-device's sensor only if its name id was learnt
+ * before the update: its address needs the sub-device's name too.
+ */
+function sensorPaths(s: ReadableSensor): string[] {
+	const ids = s.nameId ? [s.nameId, s.objectId] : [s.objectId, s.name];
+	return [...new Set(ids.flatMap((id) => sensorPath(id) ?? []))];
+}
+
 /** One sensor's current value, from the device's web page. */
-export async function readEsphomeSensor(base: string, s: Pick<PolledSensor, 'objectId' | 'name' | 'unit'>, auth: DeviceAuth | null, fetcher: typeof fetch = fetch, detail = true): Promise<FoundSensor> {
+export async function readEsphomeSensor(base: string, s: ReadableSensor, auth: DeviceAuth | null, fetcher: typeof fetch = fetch, detail = true): Promise<FoundSensor> {
 	try {
 		return await readSensor(base, s, auth, fetcher);
 	} catch (e) {
@@ -221,18 +278,22 @@ export async function readEsphomeSensor(base: string, s: Pick<PolledSensor, 'obj
 	}
 }
 
-async function readSensor(base: string, s: Pick<PolledSensor, 'objectId' | 'name' | 'unit'>, auth: DeviceAuth | null, fetcher: typeof fetch): Promise<FoundSensor> {
-	const url = `${base}/sensor/${s.objectId}`;
-	let res: Response;
-	try {
-		res = await fetcher(`${url}?detail=all`, { headers: headers(auth, 'application/json'), signal: AbortSignal.timeout(READ_MS), redirect: 'error' });
-	} catch (e) {
-		throw new DeviceUnreachable(reason(e, base));
-	}
-	if (!res.ok) {
+async function readSensor(base: string, s: ReadableSensor, auth: DeviceAuth | null, fetcher: typeof fetch): Promise<FoundSensor> {
+	const gone = `The device has no sensor "${s.name}" any more.`;
+	let url = '';
+	let res: Response | undefined;
+	for (const path of sensorPaths(s)) {
+		url = `${base}/sensor/${path}`;
+		try {
+			res = await fetcher(`${url}?detail=all`, { headers: headers(auth, 'application/json'), signal: AbortSignal.timeout(READ_MS), redirect: 'error' });
+		} catch (e) {
+			throw new DeviceUnreachable(reason(e, base));
+		}
+		if (res.ok) break;
 		await res.body?.cancel().catch(() => {});
-		throw new Error(res.status === 404 ? `The device has no sensor "${s.name}" any more.` : statusProblem(res.status, url));
+		if (res.status !== 404) throw new Error(statusProblem(res.status, url));
 	}
+	if (!res?.ok) throw new Error(gone);
 	let j: unknown;
 	try {
 		// a sensor's JSON is a few hundred bytes: anything long isn't one, and isn't read to its end
@@ -347,13 +408,16 @@ export async function pollDevice(id: string, fetcher: typeof fetch = fetch, when
 	const samples: { parameter: string; value: number; unit: string | null }[] = [];
 	const problems: string[] = [];
 	const started = Date.now();
-	for (const s of row.sensors.slice(0, MAX_SENSORS)) {
+	// a sensor's name id, learnt from what the device answers: kept, so a sensor found by its object id is asked for by name from then on
+	let learnt: PolledSensor[] | null = null;
+	for (const [i, s] of row.sensors.slice(0, MAX_SENSORS).entries()) {
 		if (Date.now() - started > DEVICE_MS) {
 			problems.push(`${row.name} took too long to answer: not all of its sensors were read.`);
 			break;
 		}
 		try {
 			const found = await readEsphomeSensor(row.url, s, auth, fetcher, detail);
+			if (found.nameId && found.nameId !== s.nameId) (learnt ??= [...row.sensors])[i] = { ...s, nameId: found.nameId };
 			if (found.value == null) continue;
 			samples.push({ parameter: s.parameter, value: found.value, unit: found.unit ?? s.unit });
 		} catch (e) {
@@ -372,7 +436,7 @@ export async function pollDevice(id: string, fetcher: typeof fetch = fetch, when
 	const at = new Date(now).toISOString();
 	const ok = !problems.length;
 	db.update(devicePolls)
-		.set({ lastPolledAt: at, lastOkAt: ok ? at : row.lastOkAt, lastError: ok ? null : problems[0] })
+		.set({ lastPolledAt: at, lastOkAt: ok ? at : row.lastOkAt, lastError: ok ? null : problems[0], ...(learnt ? { sensors: learnt } : {}) })
 		.where(eq(devicePolls.id, id))
 		.run();
 	return { ok, stored, error: ok ? null : problems[0] };
