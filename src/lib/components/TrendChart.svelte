@@ -16,7 +16,8 @@
 	// accent when out of range), event markers (tap to open), and labelled axes:
 	// the parameter and its unit up the side, dates along the bottom. Hover, tap
 	// or drag (or the arrow keys) for a crosshair and a tooltip with the value,
-	// the date and "✕ 15 over target"; a click (or Enter) opens that test.
+	// the date and "✕ 15 over target"; a click (or Enter) opens that test. Near
+	// the sensor line it reads out the sensor instead (#369).
 	// Sized to its container so nothing distorts. `full` adds the points, the
 	// axis titles, the limit labels and a popover for the chosen marker.
 	import type { Snippet } from 'svelte';
@@ -164,13 +165,19 @@
 		el: () => el,
 		xs: () => points.map((p) => x(p.t)),
 		href: (): string | undefined => hot?.href,
-		series: () => points
+		series: () => points,
+		// a sensor's samples can be read out too (#369); a test near the pointer wins
+		extra: () => sensor.map((s) => x(s.t))
 	});
 	const active = $derived(pointer.active);
 	const hot = $derived(active != null ? (points[active] ?? null) : null);
+	const hotSensor = $derived(pointer.extra != null ? (sensor[pointer.extra] ?? null) : null);
+	/** "73.8–74.3 °F": the spread of an averaged span of samples */
+	const spread = (s: { lo?: number; hi?: number }) =>
+		s.lo != null && s.hi != null && s.hi > s.lo ? `${formatNumber(s.lo, decimals)}–${formatNumber(s.hi, decimals)}${unit ? ` ${unit}` : ''}` : '';
 	const shown = $derived(active ?? points.length - 1);
 	// nothing pointed at: a small tooltip stays on the latest reading
-	const pinned = $derived(pinLatest && active == null && last ? last : null);
+	const pinned = $derived(pinLatest && active == null && !hotSensor && last ? last : null);
 	const when = (t: number) => readoutWhen(t, timeZone, times);
 	const value = (p: Point) => `${formatNumber(p.v, decimals)}${unit ? ` ${unit}` : ''}`;
 	const level = (p: Point): StatusLevel => (hasBand ? paramStatus(p.v, band).level : 'ok');
@@ -242,6 +249,7 @@
 			{/if}
 			<ChartMarkerLines {markers} {x} top={TOP} {baseline} {selected} />
 			{#if hot}<line x1={x(hot.t)} x2={x(hot.t)} y1={TOP - 4} y2={baseline} class="guide"></line>{/if}
+			{#if hotSensor}<line x1={x(hotSensor.t)} x2={x(hotSensor.t)} y1={TOP - 4} y2={baseline} class="guide"></line>{/if}
 			{#if pinned}<line x1={x(pinned.t)} x2={x(pinned.t)} y1={TOP - 4} y2={baseline} class="guide"></line>{/if}
 			{#if sensorBand}
 				<polygon class="sensor-band" points={sensorBand} fill="var(--neutral-600)" fill-opacity="0.16" stroke="none"></polygon>
@@ -279,11 +287,12 @@
 			{#if last}
 				<rect class="last-dot" x={x(last.t) - 5} y={y(last.v) - 5} width="10" height="10" fill={lastLevel === 'ok' ? 'var(--ink)' : 'var(--accent)'}></rect>
 			{/if}
-			{#if full && last && !hot && !pinLatest}
+			{#if full && last && !hot && !hotSensor && !pinLatest}
 				<!-- the latest reading's value beside it (#74) -->
 				<text x={x(last.t) - 9} y={y(last.v) - 10 < TOP + 4 ? y(last.v) + 20 : y(last.v) - 10} class="last-value" class:bad={lastLevel === 'bad'} text-anchor="end">{value(last)}</text>
 			{/if}
 			{#if hot}<rect x={x(hot.t) - 6} y={y(hot.v) - 6} width="12" height="12" class="hot"></rect>{/if}
+			{#if hotSensor}<rect x={x(hotSensor.t) - 4} y={y(hotSensor.v) - 4} width="8" height="8" class="hot sensor-hot"></rect>{/if}
 			<ChartDateAxis {from} {to} {x} left={LEFT} right={RIGHT} {width} {baseline} height={h} {timeZone} titled={full} />
 		</svg>
 		{#if hot}
@@ -292,6 +301,12 @@
 				<!-- the status goes under the date when both don't fit in the box -->
 				<span class="r-when"><span class="nb">{when(hot.t)}{status(hot) ? ' ·' : ''}</span>{#if status(hot)}{' '}<span class="nb">{status(hot)}</span>{/if}</span>
 				{#each alongside(hot) as line (line)}<span class="r-also">{line}</span>{/each}
+			</ChartReadout>
+		{:else if hotSensor}
+			<ChartReadout latest={false} kicker="Sensor" style={tipStyle(hotSensor)}>
+				<span class="r-value status-{level(hotSensor)}">{value(hotSensor)}</span>
+				<span class="r-when"><span class="nb">{when(hotSensor.t)}{status(hotSensor) ? ' ·' : ''}</span>{#if status(hotSensor)}{' '}<span class="nb">{status(hotSensor)}</span>{/if}</span>
+				{#if spread(hotSensor)}<span class="r-also">Ranged {spread(hotSensor)}</span>{/if}
 			</ChartReadout>
 		{:else if pinned}
 			<div class="readout pinned" style="left:{Math.min(x(pinned.t), width - 8)}px;top:{y(pinned.v) - 10}px">
@@ -412,6 +427,9 @@
 		fill: var(--accent);
 		stroke: var(--bg);
 		stroke-width: 2;
+	}
+	.sensor-hot {
+		fill: var(--neutral-600);
 	}
 	.r-also {
 		display: block;

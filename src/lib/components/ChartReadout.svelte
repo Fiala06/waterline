@@ -6,6 +6,7 @@
 
 	let {
 		latest,
+		kicker,
 		href,
 		style,
 		wide = false,
@@ -13,6 +14,8 @@
 		children
 	}: {
 		latest: boolean;
+		/** in place of "Latest test" / "Water test": "Sensor" for a sensor's reading (#369) */
+		kicker?: string;
 		href?: string;
 		style: string;
 		wide?: boolean;
@@ -23,7 +26,7 @@
 </script>
 
 <div class="readout" class:wide {style} bind:offsetWidth={tipWidth}>
-	<span class="r-kicker">{latest ? 'Latest test' : 'Water test'}</span>
+	<span class="r-kicker">{kicker ?? (latest ? 'Latest test' : 'Water test')}</span>
 	{@render children()}
 	{#if href}<a class="r-link" {href}>Open this test ›</a>{/if}
 </div>

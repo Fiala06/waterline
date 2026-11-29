@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisTitle, dateTicks, keyIndex, nearestIndex, niceTicks, readoutStatus, readoutWhen, shortDate, tapWidths, timeScale, tipLeft, tipStyle, valueScale, zoneLabels } from './trend-chart';
+import { axisTitle, dateTicks, keyIndex, nearestIndex, niceTicks, pickNearest, readoutStatus, readoutWhen, shortDate, tapWidths, timeScale, tipLeft, tipStyle, valueScale, zoneLabels } from './trend-chart';
 
 describe('niceTicks', () => {
 	it('picks round numbers near the count asked for', () => {
@@ -134,5 +134,26 @@ describe('tipLeft', () => {
 	it('never goes past the chart’s edges', () => {
 		expect(tipLeft(150, 280, 320)).toBe(0);
 		expect(tipLeft(10, 400, 320)).toBe(0);
+	});
+});
+
+describe('pickNearest (#369)', () => {
+	const tests = [100, 300];
+	const sensor = [250, 260, 270, 280, 290, 310, 320];
+
+	it('reads a sensor sample when no test is near', () => {
+		expect(pickNearest(tests, sensor, 262)).toEqual({ test: null, extra: 1 });
+	});
+
+	it('keeps to a test within reach, even with a sample closer', () => {
+		expect(pickNearest(tests, sensor, 291)).toEqual({ test: 1, extra: null });
+		expect(pickNearest(tests, sensor, 305)).toEqual({ test: 1, extra: null });
+	});
+
+	it('reads the nearest test away from the sensor, and works with either alone', () => {
+		expect(pickNearest(tests, sensor, 120)).toEqual({ test: 0, extra: null });
+		expect(pickNearest([], sensor, 300)).toEqual({ test: null, extra: 4 });
+		expect(pickNearest(tests, [], 260)).toEqual({ test: 1, extra: null });
+		expect(pickNearest([], [], 10)).toEqual({ test: null, extra: null });
 	});
 });

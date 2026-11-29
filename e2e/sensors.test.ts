@@ -128,6 +128,15 @@ test('a sensor charts without a hand-logged test', async ({ page }, info) => {
 	await expect(chart.locator('svg polyline.sensor')).toHaveCount(1);
 	await expect(chart.locator('svg polyline.trace')).toHaveAttribute('points', '');
 	await expect(page.locator('.legend')).toContainText('Sensor');
+	// #369: hovering the sensor's line reads it out
+	const box = (await chart.locator('svg polyline.sensor').boundingBox())!;
+	await chart.locator('.plot').hover({ position: { x: box.x + box.width / 2 - (await chart.locator('.plot').boundingBox())!.x, y: 40 } });
+	const readout = chart.locator('.readout');
+	await expect(readout).toContainText('Sensor');
+	await expect(readout).toContainText(/\d °F/);
+	await expect(readout.locator('.r-link')).toHaveCount(0);
+	await page.mouse.move(0, 0);
+	await expect(readout).toHaveCount(0);
 	await expect(page.locator('.stat.live')).toContainText('Probe');
 	// twenty days of silence: Last, not Live
 	await expect(page.locator('.stat.live')).toContainText('○ Last');

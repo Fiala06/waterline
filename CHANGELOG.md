@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **Read a sensor's line on a chart.** Hover, tap or drag along a probe's grey line, such as a Shelly temperature probe, and the chart reads it out: the temperature, when it was taken and whether it's in range. A hand-logged test near the pointer is still read first: [Charts](/charts).
+
 ## 1.24.4 · 2026-11-29
 
 - **A Shelly Pill's temperature probes are found.** Find sensors said a Pill "answered, but reports no sensors" even with a probe plugged in and showing in the Shelly app: the Pill lists its probes in a different place from other Shellys. Waterline looks there too now, so the probe shows up to tick and is read every 5 minutes like any other: [Settings › Sensors › Read a device](/settings/sensors).

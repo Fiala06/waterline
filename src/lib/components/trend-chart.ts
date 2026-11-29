@@ -40,6 +40,20 @@ export function nearestIndex(xs: number[], px: number): number {
 	return Math.abs(xs[hi] - px) < Math.abs(xs[lo] - px) ? hi : lo;
 }
 
+/** How near (px) the pointer must be to a test for it to win over a closer extra point. */
+export const TEST_REACH = 12;
+
+/** Which the pointer lands on: a test (by index), an extra point, or nothing. */
+export function pickNearest(xs: number[], extra: number[], px: number): { test: number | null; extra: number | null } {
+	const t = xs.length ? nearestIndex(xs, px) : null;
+	const e = extra.length ? nearestIndex(extra, px) : null;
+	if (e == null) return { test: t, extra: null };
+	if (t == null) return { test: null, extra: e };
+	const dt = Math.abs(xs[t] - px);
+	const de = Math.abs(extra[e] - px);
+	return dt <= Math.max(de, TEST_REACH) ? { test: t, extra: null } : { test: null, extra: e };
+}
+
 /** "Nitrate (ppm)" up the side; just the unit when a short chart has no room for the rest. */
 export function axisTitle(name: string, unit: string, room: number): string {
 	const long = name ? (unit ? `${name} (${unit})` : name) : unit;

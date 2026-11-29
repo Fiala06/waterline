@@ -4,7 +4,7 @@
 // put it away, and a click (or Enter) to open that test. Construct it while
 // the chart initialises: it starts its own effects.
 import { goto } from '$app/navigation';
-import { keyIndex, nearestIndex } from './trend-chart';
+import { keyIndex, pickNearest } from './trend-chart';
 
 export interface ChartPointerOptions {
 	/** the chart's box: the pointer is measured from its left edge, and a tap outside it puts the readout away */
@@ -15,11 +15,15 @@ export interface ChartPointerOptions {
 	href: () => string | undefined;
 	/** read when the series changes (another parameter or range): the readout starts over */
 	series: () => unknown;
+	/** more points the pointer can land on, such as a sensor's samples (#369): never stepped through by the keys, and a test near the pointer wins */
+	extra?: () => number[];
 }
 
 export class ChartPointer {
 	/** the reading being read out, by its place in `xs`; null when none is */
 	active = $state<number | null>(null);
+	/** the extra point being read out (a sensor sample), by its place in `extra`; null when none is */
+	extra = $state<number | null>(null);
 	#o: ChartPointerOptions;
 	#pointerType = 'mouse';
 
@@ -27,18 +31,24 @@ export class ChartPointer {
 		this.#o = o;
 		// a tap outside the chart puts a finger's readout away
 		$effect(() => {
-			if (this.active == null) return;
+			if (this.active == null && this.extra == null) return;
 			const away = (e: PointerEvent) => {
 				const el = this.#o.el();
-				if (el && !el.contains(e.target as Node)) this.active = null;
+				if (el && !el.contains(e.target as Node)) this.#clear();
 			};
 			window.addEventListener('pointerdown', away);
 			return () => window.removeEventListener('pointerdown', away);
 		});
 		$effect(() => {
 			void this.#o.series();
-			this.active = null;
+			void this.#o.extra?.();
+			this.#clear();
 		});
+	}
+
+	#clear() {
+		this.active = null;
+		this.extra = null;
 	}
 
 	/** the markers, their popover and the readout are beside the plot's reading, not part of it */
@@ -47,8 +57,11 @@ export class ChartPointer {
 	#showAt(clientX: number) {
 		const el = this.#o.el();
 		const xs = this.#o.xs();
-		if (!el || !xs.length) return;
-		this.active = nearestIndex(xs, clientX - el.getBoundingClientRect().left);
+		const extra = this.#o.extra?.() ?? [];
+		if (!el || (!xs.length && !extra.length)) return;
+		const hit = pickNearest(xs, extra, clientX - el.getBoundingClientRect().left);
+		this.active = hit.test;
+		this.extra = hit.extra;
 	}
 
 	onpointermove = (e: PointerEvent) => {
@@ -62,7 +75,7 @@ export class ChartPointer {
 	};
 
 	onpointerleave = (e: PointerEvent) => {
-		if (e.pointerType === 'mouse') this.active = null;
+		if (e.pointerType === 'mouse') this.#clear();
 	};
 
 	// a mouse click opens the reading's test; a finger reads first, then taps the readout's link
@@ -74,10 +87,16 @@ export class ChartPointer {
 
 	onkeydown = (e: KeyboardEvent) => {
 		const end = this.#o.xs().length - 1;
-		if (end < 0) return;
+		if (end < 0) {
+			if (e.key === 'Escape' && this.extra != null) this.#clear();
+			return;
+		}
 		const next = keyIndex(e.key, this.active, end);
 		const href = this.#o.href();
-		if (next !== undefined) this.active = next;
+		if (next !== undefined) {
+			this.active = next;
+			this.extra = null;
+		}
 		else if (e.key === 'Enter' && href) goto(href);
 		else return;
 		e.preventDefault();
