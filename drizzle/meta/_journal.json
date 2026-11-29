@@ -568,6 +568,13 @@
       "when": 1795562048894,
       "tag": "0080_sample_tank",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "6",
+      "when": 1795929704426,
+      "tag": "0081_device_kind",
+      "breakpoints": true
     }
   ]
 }

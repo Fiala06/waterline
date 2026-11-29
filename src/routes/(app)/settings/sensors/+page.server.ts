@@ -1,6 +1,6 @@
 // Settings › Sensors & controllers (#19): tokens that let a probe, ESPHome,
 // Node-RED or Home Assistant post readings to a tank, devices Waterline reads
-// itself from their own web page, and what has come in.
+// itself from their own web page (ESPHome's, or a Shelly's), and what has come in.
 import { redirect } from '@sveltejs/kit';
 import { appOrigin } from '$lib/server/origin';
 import { setFlash } from '$lib/server/flash';
@@ -8,7 +8,7 @@ import { refuse, str } from '$lib/server/forms';
 import { logger } from '$lib/server/log';
 import { listAssistantTokens } from '$lib/server/assistant/tokens';
 import { tokenActions } from '$lib/server/assistant/token-actions';
-import { createDevicePoll, type DeviceAuth, discoverEsphome, DISCOVER_MS, guessParameter, listDevicePolls, MAX_DEVICES, MAX_SENSORS, parseDeviceUrl, pollDevice, pollingOff, removeDevicePoll } from '$lib/server/devices';
+import { createDevicePoll, type DeviceAuth, discoverDevice, DISCOVER_MS, guessParameter, listDevicePolls, MAX_DEVICES, MAX_SENSORS, parseDeviceUrl, pollDevice, pollingOff, removeDevicePoll } from '$lib/server/devices';
 import { decrypt, encrypt } from '$lib/server/secrets';
 import { latestSamples, MIN_GAP_MS, sampleCounts } from '$lib/server/sensors';
 import { listParams, listTanks } from '$lib/server/tanks';
@@ -108,6 +108,7 @@ function foundFromForm(form: FormData, tank: { id: string; name: string }, url: 
 		tankId: tank.id,
 		tankName: tank.name,
 		url,
+		kind: str(form, 'kind') === 'shelly' ? ('shelly' as const) : ('esphome' as const),
 		title: str(form, 'title') || null,
 		auth: str(form, 'auth'),
 		name: str(form, 'name'),
@@ -143,14 +144,15 @@ export const actions: Actions = {
 		if (!tank) errors.tank = 'Pick the tank it reads into.';
 		if (listDevicePolls(user.id).length >= MAX_DEVICES) errors.url = `That's ${MAX_DEVICES} devices already: remove one you don't read first.`;
 		if (Object.keys(errors).length || !url || !tank) return refuse('find', errors, back);
-		const auth: DeviceAuth | null = username ? { username, password } : null;
-		let found: Awaited<ReturnType<typeof discoverEsphome>>;
+		let found: Awaited<ReturnType<typeof discoverDevice>>;
 		try {
-			found = await discoverEsphome(url, auth, fetch, DISCOVER_MS, user.isAdmin);
+			found = await discoverDevice(url, username || password ? { username, password } : null, fetch, DISCOVER_MS, user.isAdmin);
 		} catch (e) {
 			return refuse('find', { url: e instanceof Error ? e.message : String(e) }, back);
 		}
 		if (!found.sensors.length) return refuse('find', { url: `${found.title ?? 'The device'} answered, but reports no sensors.` }, back);
+		// a Shelly signs in as admin, with its password alone; an ESPHome device by its username
+		const auth: DeviceAuth | null = found.kind === 'shelly' ? (password ? { username: 'admin', password } : null) : username ? { username, password } : null;
 		const params = listParams(tank.id);
 		logger.info('sensors', `Found ${found.sensors.length} sensor${found.sensors.length === 1 ? '' : 's'} on ${url}`, { userId: user.id, tankId });
 		return {
@@ -158,6 +160,7 @@ export const actions: Actions = {
 				tankId,
 				tankName: tank.name,
 				url,
+				kind: found.kind,
 				title: found.title,
 				// the sign-in rides along sealed, never in the page in clear
 				auth: auth ? encrypt(JSON.stringify(auth)) : '',
@@ -202,7 +205,7 @@ export const actions: Actions = {
 		else if (sensors.some((s) => !labels.has(s.parameter))) errors.sensors = 'Pick which parameter each ticked sensor is.';
 		if (listDevicePolls(user.id).length >= MAX_DEVICES) errors.sensors = `That's ${MAX_DEVICES} devices already: remove one you don't read first.`;
 		if (Object.keys(errors).length) return refuse('add', errors, { found: foundFromForm(form, tank, url) });
-		const row = createDevicePoll(user.id, { tankId, name, url, sensors, auth });
+		const row = createDevicePoll(user.id, { tankId, name, url, kind: str(form, 'kind') === 'shelly' ? 'shelly' : 'esphome', sensors, auth });
 		const first = await pollDevice(row.id);
 		logger.info('sensors', `Reading ${row.name} at ${url}: ${sensors.length} sensor${sensors.length === 1 ? '' : 's'}`, { userId: user.id, tankId });
 		setFlash(cookies, first.ok ? `✓ ${row.name} added · ${first.stored} reading${first.stored === 1 ? '' : 's'} in` : `▲ ${row.name} added, but it couldn't be read: ${first.error}`);

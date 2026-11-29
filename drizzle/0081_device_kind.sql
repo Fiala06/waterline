@@ -1,0 +1,1 @@
+ALTER TABLE `device_polls` ADD `kind` text DEFAULT 'esphome' NOT NULL;

@@ -10,7 +10,8 @@ vi.mock('$env/dynamic/private', () => ({ env: { DATA_DIR: dir } }));
 const { db } = await import('./db');
 const { users } = await import('./db/schema');
 const { eq } = await import('drizzle-orm');
-const { createDevicePoll, DeviceUnreachable, MAX_SENSORS, discoverEsphome, guessParameter, listDevicePolls, parseDeviceUrl, parseEvents, pollAllDevices, pollDevice, readEsphomeSensor, removeDevicePoll, sensorFromJson } = await import('./devices');
+const { createDevicePoll, DeviceUnreachable, MAX_SENSORS, discoverDevice, discoverEsphome, guessParameter, listDevicePolls, parseDeviceUrl, parseEvents, pollAllDevices, pollDevice, readEsphomeSensor, removeDevicePoll, sensorFromJson, shellySensors } = await import('./devices');
+const { digestAuthorization, parseDigestChallenge } = await import('./shelly');
 const { latestSamples } = await import('./sensors');
 const { createTank, listParams, setArchived } = await import('./tanks');
 const { upsertUser } = await import('./users');
@@ -292,5 +293,99 @@ describe('one device can’t hold a run up (#211)', () => {
 		await pollAllDevices(fetcher, undefined, 0);
 		expect(hosts).toEqual([]);
 		for (const r of [...rows, archived]) removeDevicePoll(keeper.id, r.id);
+	});
+});
+
+// ── A Shelly with a sensor on it, read through its own RPC API ──────────────
+
+/** A Shelly (Gen2 or later): POST /rpc, with its password when one is set. */
+function shelly(opts: { password?: string; status?: Record<string, unknown>; down?: boolean } = {}) {
+	const calls: string[] = [];
+	const status = opts.status ?? { sys: {}, 'temperature:100': { id: 100, tC: 25.4, tF: 77.7 }, 'temperature:101': { id: 101, tC: null, tF: null }, 'humidity:100': { id: 100, rh: 48.5 } };
+	const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
+		const u = new URL(String(input));
+		if (opts.down) throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+		if (u.pathname !== '/rpc' || init?.method !== 'POST') return new Response('Not found', { status: 404 });
+		if (opts.password) {
+			const auth = new Headers(init.headers).get('authorization');
+			const c = auth ? parseDigestChallenge(auth) : null;
+			const want = c && digestAuthorization({ realm: 'shellypill-1', nonce: 'n1' }, { username: 'admin', password: opts.password, method: 'POST', uri: '/rpc', cnonce: c.cnonce, nc: c.nc });
+			if (!auth || auth !== want) return new Response('', { status: 401, headers: { 'www-authenticate': 'Digest qop="auth", realm="shellypill-1", nonce="n1", algorithm=SHA-256' } });
+		}
+		const { method } = JSON.parse(String(init.body)) as { method: string };
+		calls.push(method);
+		const result = method === 'Shelly.GetDeviceInfo' ? { id: 'shellypill-1', name: null, gen: 3 } : method === 'Shelly.GetStatus' ? status : method === 'Shelly.GetConfig' ? { 'temperature:100': { id: 100, name: 'Tank probe' } } : null;
+		return result ? Response.json({ id: 1, result }) : Response.json({ id: 1, error: { code: 404, message: 'No handler' } }, { status: 404 });
+	}) as typeof fetch;
+	return { fetcher, calls };
+}
+const SHELLY_GENERAL = "Waterline couldn't read a Shelly device at http://pill. Check the address, and its password if it has one.";
+
+describe('a Shelly with sensors on it', () => {
+	it("lists the temperature and humidity sensors in its status, named as in the Shelly app", () => {
+		expect(shellySensors({ sys: {}, 'switch:0': { temperature: { tC: 40 } }, 'temperature:100': { tC: 25.4 }, 'temperature:101': { tC: null }, 'humidity:100': { rh: 48.5 } }, { 'temperature:100': { name: ' Tank probe ' } })).toEqual([
+			{ objectId: 'temperature_100', name: 'Tank probe', value: 25.4, unit: '°C', state: '25.4 °C' },
+			{ objectId: 'temperature_101', name: 'Temperature 101', value: null, unit: '°C', state: 'NA' },
+			{ objectId: 'humidity_100', name: 'Humidity', value: 48.5, unit: '%', state: '48.5 %' }
+		]);
+		expect(shellySensors({ 'temperature:100': { tC: 24 } })[0].name).toBe('Temperature');
+		expect(shellySensors({ 'temperature:x': { tC: 24 }, 'temperature:100': 'nope' })).toEqual([]);
+	});
+
+	it('is found at an address as a Shelly, and an ESPHome device as itself', async () => {
+		const found = await discoverDevice('http://pill', null, shelly().fetcher, 200);
+		expect(found).toMatchObject({ kind: 'shelly', title: 'shellypill-1' });
+		expect(found.sensors.map((s) => [s.objectId, s.name, s.value])).toEqual([
+			['temperature_100', 'Tank probe', 25.4],
+			['temperature_101', 'Temperature 101', null],
+			['humidity_100', 'Humidity', 48.5]
+		]);
+		const temp100 = found.sensors[0];
+		expect(guessParameter(temp100, [{ key: 'temp', name: 'Temperature' }])).toBe('temp');
+		expect(guessParameter(found.sensors[2], [{ key: 'temp', name: 'Temperature' }])).toBeNull();
+		expect(await discoverDevice('http://probe', null, device().fetcher, 200)).toMatchObject({ kind: 'esphome', title: 'Apollo TEMP-1 20f0ac' });
+	});
+
+	it('signs in with its password, and says so to anyone when it is missing or wrong', async () => {
+		const locked = shelly({ password: 'pill-pass' });
+		expect(await discoverDevice('http://pill', { username: '', password: 'pill-pass' }, locked.fetcher, 200)).toMatchObject({ kind: 'shelly' });
+		await expect(discoverDevice('http://pill', null, locked.fetcher, 200, false)).rejects.toThrow('The device asks for its password');
+		await expect(discoverDevice('http://pill', { username: '', password: 'nope' }, locked.fetcher, 200, false)).rejects.toThrow("The device's password isn't right");
+	});
+
+	it('tells an admin why nothing was found, and everyone else one thing', async () => {
+		await expect(discoverDevice('http://pill', null, shelly({ down: true }).fetcher, 200)).rejects.toThrow('Nothing is listening at http://pill.');
+		await expect(discoverDevice('http://pill', null, device({ status: 404 }).fetcher, 200)).rejects.toThrow(/or a Shelly \(Gen2 or later\)\?/);
+		await expect(discoverDevice('http://pill', null, shelly({ down: true }).fetcher, 200, false)).rejects.toThrow(
+			"Waterline couldn't read an ESPHome or Shelly device at http://pill. Check the address, that its web server is on, and its username and password if it has them."
+		);
+	});
+
+	it('stores what its mapped sensors report from one answer, and skips a probe with no value', async () => {
+		const sensors = [
+			{ objectId: 'temperature_100', name: 'Tank probe', parameter: 'temp', unit: '°C' },
+			{ objectId: 'temperature_101', name: 'Temperature 101', parameter: 'temp', unit: '°C' }
+		];
+		const row = createDevicePoll(user.id, { tankId: tank.id, name: 'Pill', url: 'http://pill', kind: 'shelly', sensors, auth: { username: 'admin', password: 'pill-pass' } });
+		expect(row.kind).toBe('shelly');
+		const d = shelly({ password: 'pill-pass' });
+		const t0 = Date.parse('2026-11-29T20:00:00Z');
+		expect(await pollDevice(row.id, d.fetcher, t0)).toEqual({ ok: true, stored: 1, error: null });
+		expect(d.calls).toEqual(['Shelly.GetStatus']);
+		expect(latestSamples(tank.id).get(temp.id)).toMatchObject({ value: 25.4, source: 'Pill', at: '2026-11-29T20:00:00.000Z' });
+
+		// the probe is taken off the device: said, and the last good time stays
+		const bare = shelly({ password: 'pill-pass', status: { sys: {}, 'temperature:101': { tC: null } } });
+		expect(await pollDevice(row.id, bare.fetcher, t0 + 300_000)).toEqual({ ok: false, stored: 0, error: 'The device has no sensor "Tank probe" any more.' });
+		expect(listDevicePolls(user.id)[0]).toMatchObject({ lastOkAt: '2026-11-29T20:00:00.000Z' });
+		// the wrong password is said plainly; an admin is told when it can't be reached
+		expect(await pollDevice(row.id, shelly({ password: 'changed' }).fetcher, t0 + 600_000)).toMatchObject({ ok: false, error: "The device's password isn't right" });
+		expect(await pollDevice(row.id, shelly({ down: true }).fetcher, t0 + 900_000)).toMatchObject({ ok: false, error: "The device couldn't be reached" });
+		removeDevicePoll(user.id, row.id);
+
+		// someone who isn't an admin gets the general words
+		const theirs = createDevicePoll(keeper.id, { tankId: bowl.id, name: 'Pill', url: 'http://pill', kind: 'shelly', sensors, auth: null });
+		expect(await pollDevice(theirs.id, shelly({ down: true }).fetcher)).toMatchObject({ ok: false, error: SHELLY_GENERAL });
+		removeDevicePoll(keeper.id, theirs.id);
 	});
 });
