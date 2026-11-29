@@ -265,7 +265,8 @@ function logDose(user: User, item: Equipment, dose: AutoDose, date: string, run?
  * keeper measured. Each dose keeps its run time (that's what the pump is set
  * to) and its amount becomes what that run delivers; a dose with no run time
  * gets the one its amount takes. History says the old and the new rate, and
- * what it doses now when that changed. Past entries are left as they are.
+ * what it doses now when that changed; the same rate again, with nothing
+ * changed, isn't logged. Past entries are left as they are.
  */
 export function calibrateDoser(user: User, e: Equipment, rate: number, now = new Date()): Equipment {
 	const before = listDoses(e.id);
@@ -280,6 +281,8 @@ export function calibrateDoser(user: User, e: Equipment, rate: number, now = new
 	const after = listDoses(e.id);
 	const was = dosesLabel(before);
 	const label = dosesLabel(after);
+	// measured again at the same rate, and nothing it doses changed: the day is kept, History has nothing new to say
+	if (e.flowMlPerMin === rate && was === label) return updated;
 	db.insert(events)
 		.values({
 			tankId: e.tankId,

@@ -11,6 +11,10 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+## 1.25.2 · 2026-11-29
+
+- **Calibrating at the same rate isn't logged.** Saving a calibration that gives the rate the pump already has no longer adds a "Calibrated" line to History: the page says "Still 2.2 mL/min · nothing changed" and only the calibration date moves on: [Equipment](/tanks/current/equipment).
+
 ## 1.25.1 · 2026-11-29
 
 - **Recalculating past doses is harder to miss.** The page now says the Recalculate button comes with the preview, the preview says plainly that nothing has changed yet, and the button sits above the list of entries instead of below it: [Equipment](/tanks/current/equipment).

@@ -46,6 +46,11 @@ test("a doser's pump is calibrated, and its doses follow the rate", async ({ pag
 	// the run it was set to is what the pump did: 2.2 mL, not 0.5
 	await expect(page.getByText('2.2 mL · runs 1 min')).toBeVisible();
 
+	// the same measurement again changes nothing, and History gets no second line
+	await page.getByLabel('Measured').fill('2.2');
+	await page.getByRole('button', { name: 'Save calibration' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Still 2.2 mL/min · nothing changed');
+
 	// The dose logged before stays as it was, until it's recalculated: a preview first
 	await expect(page.getByRole('heading', { name: 'Recalculate past doses' })).toBeVisible();
 	// with the days it offers (since it was installed, to today): the dose two days on isn't among them
@@ -67,7 +72,7 @@ test("a doser's pump is calibrated, and its doses follow the rate", async ({ pag
 
 	// History: the calibration, the recalculation, and the dose at what the pump delivered
 	await open(page, `/history?tank=${tankId}`);
-	await expect(page.getByText('Calibrated Kamoer X1 · 2.2 mL/min').first()).toBeVisible();
+	await expect(page.getByText('Calibrated Kamoer X1 · 2.2 mL/min')).toHaveCount(1);
 	await expect(page.getByText('Recalculated 1 dose of Kamoer X1 at 2.2 mL/min').first()).toBeVisible();
 	const dose = page.getByRole('link', { name: /Dosed Thrive\+ · 2\.2 mL · ran 1 min/ }).first();
 	await expect(dose).toBeVisible();

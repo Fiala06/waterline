@@ -152,9 +152,11 @@ describe('calibrating a doser (#371)', () => {
 		expect(again.data.changes).toMatchObject({ flow_rate: ['2.2 mL/min', '2 mL/min'] });
 		expect(listDoses(doser.id)[0]).toMatchObject({ amountMl: 2, seconds: 60 });
 		calibrateDoser(user, fresh(doser.id), 2.2, new Date('2026-11-29T18:25:00Z'));
-		// the same rate measured again: just the rate
-		calibrateDoser(user, fresh(doser.id), 2.2, new Date('2026-11-29T18:26:00Z'));
-		expect(eventTitle(gear(tank.id, 'calibrated').at(-1)!, user)).toBe('Calibrated BRS 2 Part Doser · 2.2 mL/min');
+		// the same rate measured again: the day is kept, and History gets no line
+		const lines = gear(tank.id, 'calibrated').length;
+		expect(calibrateDoser(user, fresh(doser.id), 2.2, new Date('2026-12-02T18:26:00Z'))).toMatchObject({ flowMlPerMin: 2.2, calibratedAt: '2026-12-02' });
+		expect(gear(tank.id, 'calibrated')).toHaveLength(lines);
+		db.update(equipment).set({ calibratedAt: '2026-11-29' }).where(eq(equipment.id, doser.id)).run();
 	});
 
 	it('logs run time × rate, with both on the entry', async () => {

@@ -88,7 +88,7 @@ export const actions: Actions = {
 		if (!Object.keys(errors).length && rate == null) errors.ml = `That's a rate outside ${MIN_FLOW}–${MAX_FLOW} mL/min. Check both numbers.`;
 		if (Object.keys(errors).length || rate == null) return refuse('calibrate', errors, values);
 		calibrateDoser(user, e, rate);
-		setFlash(cookies, `✓ Calibrated · ${rateText(rate)}`);
+		setFlash(cookies, e.flowMlPerMin === rate ? `✓ Still ${rateText(rate)} · nothing changed` : `✓ Calibrated · ${rateText(rate)}`);
 		redirect(303, `${back(params)}/calibrate`);
 	},
 	/** Past entries at the rate, for the days previewed: only on the keeper's say. */
