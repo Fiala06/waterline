@@ -50,7 +50,7 @@
 		"nodemailer": "^10.6.1",
 		"satori": "^0.63.2",
 		"sharp": "^0.35.4",
-		"web-push": "^3.6.7",
+		"web-push": "^4.0.0",
 		"yazl": "^3.3.1",
 		"zxing-wasm": "^3.1.7"
 	},
