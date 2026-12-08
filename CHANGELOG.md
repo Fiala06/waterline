@@ -11,6 +11,7 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **Log service picks the item for you.** "Log service" on a piece of equipment opens the maintenance form with that item already chosen, so the entry is linked to it and its service reminder moves on: [Equipment](/tanks/current/equipment).
 - **Tasks keeps to the tank you're on.** Picking a tank in the sidebar or the switcher now filters Tasks and Alerts to it, and "Start a treatment plan" and "Pause tasks" name the tank they're for instead of quietly using the first one: [Tasks](/tasks).
 - **More names its tank.** On phones, More's heading is the tank's name rather than "This tank", and tapping it switches tanks. A tank's card on Tanks opens its Overview, like every other link to a tank: [Tanks](/tanks).
 - **Quick add's "When" carries to Health, Plant health and Algae.** Pick another day or time in Quick add and those three forms now open on it, as the others already did: [Dashboard](/).

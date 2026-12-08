@@ -21,8 +21,8 @@
 		const s = [e.serviced && `Last serviced ${e.serviced}`, e.task && `linked task: ${e.task}`].filter(Boolean).join(' · ');
 		return s && s[0].toUpperCase() + s.slice(1);
 	}
-	// a maintenance entry for this tank: the form has the equipment picker
-	const serviceHref = $derived(`/entries/event/new?tank=${data.tankHead.id}&category=maintenance&from=${encodeURIComponent(`${base}/equipment`)}`);
+	// a maintenance entry for this tank, with the item picked in the form's equipment field (#380)
+	const serviceHref = (id: string) => `/entries/event/new?tank=${data.tankHead.id}&category=maintenance&equipment=${id}&from=${encodeURIComponent(`${base}/equipment`)}`;
 </script>
 
 <svelte:head><title>Equipment · {data.tankHead.name}</title></svelte:head>
@@ -80,7 +80,7 @@
 					<!-- a CO₂ cylinder (#368): its last refill and how long a fill lasts -->
 					{#if e.refill?.line}<div class="meta">{e.refill.line}</div>{/if}
 					<div class="acts">
-						<a class="ghost" href={serviceHref}>Log service</a>
+						<a class="ghost" href={serviceHref(e.id)}>Log service</a>
 						{#if e.refill}<a class="ghost" href={e.refill.href}>Log refill</a>{/if}
 						<!-- switched off for a while on purpose: it stays in Needs attention until it's resumed -->
 						{#if e.plug}

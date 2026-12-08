@@ -48,6 +48,9 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 		const v = url.searchParams.get(k);
 		if (v) prefill[k] = v.slice(0, 80);
 	}
+	// Log service on a piece of equipment (#380): the maintenance form opens with it picked
+	const equipmentId = url.searchParams.get('equipment');
+	if (equipmentId && category === 'maintenance') prefill.equipmentId = equipmentId.slice(0, 80);
 	const actions = url.searchParams.getAll('actions');
 	if (actions.length) prefill.actions = actions.slice(0, 12).map((a) => a.slice(0, 80));
 	return {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Maintenance: what was done, and on which piece of equipment.
 	import { MAINTENANCE_ACTIONS } from '$lib/events';
-	import { listOf, type FormValues } from '../event-form';
+	import { listOf, valueOf, type FormValues } from '../event-form';
 
 	let {
 		values,
@@ -29,7 +29,7 @@
 		<label class="label" for="m-equipment">Equipment · optional</label>
 		<select class="input" id="m-equipment" name="equipmentId">
 			<option value="">—</option>
-			{#each equipment as e (e.id)}<option value={e.id}>{e.name}</option>{/each}
+			{#each equipment as e (e.id)}<option value={e.id} selected={e.id === valueOf(values, 'equipmentId')}>{e.name}</option>{/each}
 		</select>
 	</div>
 {/if}

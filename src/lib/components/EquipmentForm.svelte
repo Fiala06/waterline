@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	// T3 · Add / edit equipment. Fields adapt to the type.
 	import { enhance } from '$lib/enhance';
 	import { busyEnhance } from '$lib/forms';
@@ -85,7 +86,8 @@
 				? `Scanned ${scanned.code}: ${scanned.title}${scanned.source ? ` · ${scanned.source}` : ''}`
 				: `Scanned ${scanned.code}: nothing found for it, so type its brand and model. The barcode stays with the item.`
 	);
-	const serviceHref = $derived(`/entries/event/new?tank=${tankId}&category=maintenance&from=${encodeURIComponent(cancelHref)}`);
+	// the maintenance form, with this item picked (#380)
+	const serviceHref = $derived(`/entries/event/new?tank=${tankId}&category=maintenance${page.params.eid ? `&equipment=${page.params.eid}` : ''}&from=${encodeURIComponent(cancelHref)}`);
 
 	let type = $state<EquipmentType>(untrack(() => values.type));
 	let brand = $state(untrack(() => values.brand));
