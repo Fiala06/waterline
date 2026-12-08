@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **A save on its way says "Saving…".** While an entry or any other form is being sent, its button now reads "Saving…" at full strength instead of only fading, so on slow Wi-Fi beside the tank it's clear the app is working: [Log a water test](/entries/test/new).
+- **The tab arrows on phones no longer print over the tabs.** The ‹ and › at the ends of a tank's tab strip have a solid background, so a label ends cleanly at the arrow instead of showing through it: [Overview](/).
 ## 1.25.3 · 2026-12-08
 
 - **Log forms go back to where you opened them.** Open Log from History, Charts or any other page and Save or Cancel now returns you there instead of to the Overview. The "✓ Saved" message also offers Log another, which opens Quick add again for the next entry: [History](/history).

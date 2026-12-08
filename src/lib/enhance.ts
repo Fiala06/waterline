@@ -14,18 +14,56 @@ export const NOT_SAVED_UNREACHABLE = "Waterline couldn't be reached. Not saved."
 
 type Data = Record<string, unknown> | undefined;
 
+/**
+ * The button that sent the form reads "Saving…" while the answer is on its way
+ * (#407): disabled alone only fades it, which looks unavailable, not busy. Drawn
+ * over the label (see `.btn[data-saving]` in app.css) so the button keeps its
+ * size and Svelte keeps its text; not for a save that's back within a moment.
+ * Returns what puts the button back.
+ */
+function saving(submitter: HTMLElement | null): () => void {
+	if (!(submitter instanceof HTMLButtonElement) || !submitter.classList.contains('btn')) return () => {};
+	const label = submitter.getAttribute('aria-label');
+	const timer = setTimeout(() => {
+		submitter.style.setProperty('--saving-color', getComputedStyle(submitter).color);
+		submitter.dataset.saving = '';
+		submitter.setAttribute('aria-label', 'Saving…');
+	}, 150);
+	return () => {
+		clearTimeout(timer);
+		if (!('saving' in submitter.dataset)) return;
+		delete submitter.dataset.saving;
+		submitter.style.removeProperty('--saving-color');
+		if (label == null) submitter.removeAttribute('aria-label');
+		else submitter.setAttribute('aria-label', label);
+	};
+}
+
 export function enhance<Success extends Data = Record<string, any>, Failure extends Data = Record<string, any>>( // eslint-disable-line @typescript-eslint/no-explicit-any
 	form: HTMLFormElement,
 	submit?: SubmitFunction<Success, Failure>
 ) {
 	return kitEnhance<Success, Failure>(form, async (input) => {
-		const after = await submit?.(input);
+		let cancelled = false;
+		const after = await submit?.({
+			...input,
+			cancel: () => {
+				cancelled = true;
+				input.cancel();
+			}
+		});
+		if (cancelled) return;
+		const saved = saving(input.submitter);
 		return async (opts) => {
-			if (!neverAnswered(opts.result)) return after ? after(opts) : opts.update();
-			const notSaved = async () => toast(navigator.onLine ? NOT_SAVED_UNREACHABLE : NOT_SAVED_OFFLINE);
-			// the form's own callback still runs (it releases its busy state), with nothing to update
-			if (after) await after({ ...opts, update: notSaved });
-			else await notSaved();
+			try {
+				if (!neverAnswered(opts.result)) return await (after ? after(opts) : opts.update());
+				const notSaved = async () => toast(navigator.onLine ? NOT_SAVED_UNREACHABLE : NOT_SAVED_OFFLINE);
+				// the form's own callback still runs (it releases its busy state), with nothing to update
+				if (after) await after({ ...opts, update: notSaved });
+				else await notSaved();
+			} finally {
+				saved();
+			}
 		};
 	});
 }

@@ -484,6 +484,23 @@ textarea::placeholder {
 	cursor: not-allowed;
 	transform: none;
 }
+/* a save on its way (#407): "Saving…" at full strength over the label, the button its size ($lib/enhance) */
+.btn[data-saving] {
+	position: relative;
+	opacity: 1;
+	color: transparent !important;
+	cursor: progress;
+}
+.btn[data-saving]::after {
+	content: 'Saving…';
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--saving-color, var(--text));
+	white-space: nowrap;
+}
 .btn-primary {
 	background: var(--accent);
 	border-color: var(--accent);

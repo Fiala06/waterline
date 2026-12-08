@@ -399,12 +399,14 @@
 		position: absolute;
 		top: 12px;
 		width: 36px;
-		height: 44px;
+		/* stops above the strip's 2px rule, which runs on under it */
+		height: 42px;
 		align-items: center;
 		justify-content: center;
 		padding: 0 0 8px;
 		border: 0;
-		background: none;
+		/* the page's colour behind the arrow, so a label ends cleanly at it instead of showing through (#404) */
+		background: var(--bg);
 		color: var(--accent-text);
 		font: inherit;
 		font-size: 22px;
