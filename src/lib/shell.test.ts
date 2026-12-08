@@ -50,7 +50,7 @@ function before(routeId: string) {
 		phoneBar: topLevel || ['/tanks', '/tasks', '/alerts', '/settings', '/calculators'].includes(path),
 		fullscreen: path.startsWith('/photos/'),
 		logForm,
-		keepOnTankChange: path === '/' || /^\/(charts|history|photos|timeline|tasks|more)$/.test(path) || logForm
+		keepOnTankChange: path === '/' || /^\/(charts|history|photos|timeline|tasks|alerts|more)$/.test(path) || logForm
 	};
 }
 
