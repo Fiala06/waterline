@@ -27,3 +27,19 @@ describe('parseTankForm: growing style and water (#81)', () => {
 		expect(values).not.toHaveProperty('waterSource');
 	});
 });
+
+describe('parseTankForm: numbers that are not numbers (#384)', () => {
+	it('refuses them on their field instead of clearing it', () => {
+		const { errors } = parseTankForm(
+			form({ name: 'A', type: 'freshwater', nominalVolume: '6..5', actualVolume: '1,000', length: 'x', width: '', height: '', specBrand: '', photoperiodH: '8h', photoperiodFixed: '1' }),
+			prefs
+		);
+		expect(errors).toMatchObject({ nominalVolume: 'Enter a number.', actualVolume: 'Enter a number.', length: 'Enter a number.', photoperiodH: 'Enter a number.' });
+		expect(errors.width).toBeUndefined();
+	});
+	it('takes a blank as none', () => {
+		const { errors, values } = parseTankForm(form({ name: 'A', type: 'freshwater', nominalVolume: '' }), prefs);
+		expect(errors).toEqual({});
+		expect(values.nominalVolumeL).toBeNull();
+	});
+});

@@ -72,6 +72,7 @@
 					<label><input type="radio" name="type" value={t.value} defaultChecked={data.tank.type === t.value} />{t.label}</label>
 				{/each}
 			</div>
+			{#if errors.length || errors.width || errors.height}<span class="error-text">✕ {errors.length ?? errors.width ?? errors.height}</span>{/if}
 		</fieldset>
 
 		<div class="pair">
@@ -103,7 +104,7 @@
 			<div class="triple">
 				{#each [['length', 'Length'], ['width', 'Width'], ['height', 'Height']] as [key, label] (key)}
 					<div class="unit-input">
-						<input name={key} inputmode="decimal" aria-label={label} defaultValue={data.tank[key as 'length' | 'width' | 'height']} />
+						<input name={key} inputmode="decimal" aria-label={label} defaultValue={data.tank[key as 'length' | 'width' | 'height']} aria-invalid={!!errors[key]} />
 						<span class="unit">{data.lenUnit}</span>
 					</div>
 				{/each}
@@ -197,6 +198,7 @@
 					<input id="photoperiodH" name="photoperiodH" inputmode="decimal" bind:value={photoperiod} readonly={lightsHours != null} />
 					<span class="unit">h</span>
 				</div>
+				{#if errors.photoperiodH}<span class="error-text">✕ {errors.photoperiodH}</span>{/if}
 				{#if data.lighting.lights}<span class="hint">From the light's schedule.</span>{:else if lightsHours != null}<span class="hint">From the lights' times.</span>{/if}
 			</div>
 			{#if data.tank.type === 'planted'}

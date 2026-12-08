@@ -113,6 +113,28 @@ describe('parseNumber', () => {
 		expect(parseNumber(null)).toBeNull();
 		expect(parseNumber(undefined)).toBeNull();
 	});
+
+	it("refuses what it can't read rather than guess (#384)", () => {
+		for (const bad of ['6..5', '1,000.5', '1.000,5', '1,2,3', '6,', '7 ppm', '1e3', '0x10', 'Infinity', '--5', '.'])
+			expect(parseNumber(bad), bad).toBeNull();
+		// a thousand, or one? Not guessed
+		expect(parseNumber('1,000')).toBeNull();
+		expect(parseNumber('12,500')).toBeNull();
+		expect(parseNumber(NaN)).toBeNull();
+	});
+
+	it('still reads a decimal comma', () => {
+		expect(parseNumber('0,125')).toBe(0.125);
+		expect(parseNumber(',5')).toBe(0.5);
+		expect(parseNumber('7,25')).toBe(7.25);
+		expect(parseNumber('1,0255')).toBe(1.0255);
+		expect(parseNumber('-1,5')).toBe(-1.5);
+		expect(parseNumber('.5')).toBe(0.5);
+		expect(parseNumber('5.')).toBe(5);
+		// SG, where three decimals are the norm
+		expect(parseNumber('1,025', { commaDecimal: true })).toBe(1.025);
+		expect(parseNumber('1,2,3', { commaDecimal: true })).toBeNull();
+	});
 });
 
 describe('dropsAsPpm (hardness typed in ppm that looks like drops)', () => {

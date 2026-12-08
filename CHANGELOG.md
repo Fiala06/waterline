@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **A mistyped number is refused, not saved as empty.** A target or a tank's volume typed as "6..5" used to be cleared while the page said it was saved. It now stays as typed with "Enter a number." on its field, and so does a number that could be read two ways, like "1,000". A decimal comma ("6,8") still works: [Parameters & targets](/tanks/current/targets).
+
 ## 1.25.2 · 2026-11-29
 
 - **Calibrating at the same rate isn't logged.** Saving a calibration that gives the rate the pump already has no longer adds a "Calibrated" line to History: the page says "Still 2.2 mL/min · nothing changed" and only the calibration date moves on: [Equipment](/tanks/current/equipment).

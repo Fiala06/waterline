@@ -15,9 +15,16 @@ export function optStr(form: FormData, key: string, max = 2000): string | null {
   return s === "" ? null : s;
 }
 
-export function num(form: FormData, key: string): number | null {
-  return parseNumber(form.get(key));
+export function num(form: FormData, key: string, opts?: { commaDecimal?: boolean }): number | null {
+  return parseNumber(form.get(key), opts);
 }
+
+/** What a number field says when its text isn't a number (#384). */
+export const NOT_A_NUMBER = "Enter a number.";
+
+/** Something was typed in a number field, and it isn't a number: refuse it, don't save it as empty. */
+export const notNumber = (form: FormData, key: string, opts?: { commaDecimal?: boolean }) =>
+  str(form, key) !== "" && num(form, key, opts) == null;
 
 export interface FieldErrors {
   [field: string]: string;
@@ -54,19 +61,28 @@ export function parseTankForm(form: FormData, prefs: UnitPrefs) {
 
   const volume = (key: string) => {
     const v = num(form, key);
-    if (v == null) return null;
+    if (v == null) {
+      if (notNumber(form, key)) errors[key] = NOT_A_NUMBER;
+      return null;
+    }
     if (v <= 0) errors[key] = "Enter a volume above 0.";
     return toStored(v, "volume", prefs);
   };
   const length = (key: string) => {
     const v = num(form, key);
-    if (v == null) return null;
+    if (v == null) {
+      if (notNumber(form, key)) errors[key] = NOT_A_NUMBER;
+      return null;
+    }
     if (v <= 0) errors[key] = "Enter a size above 0.";
     return toStored(v, "length", prefs);
   };
   const photoperiod = () => {
     const v = num(form, "photoperiodH");
-    if (v == null) return null;
+    if (v == null) {
+      if (notNumber(form, "photoperiodH")) errors.photoperiodH = NOT_A_NUMBER;
+      return null;
+    }
     if (v < 0 || v > 24) errors.photoperiodH = "Enter 0–24 hours.";
     return v;
   };

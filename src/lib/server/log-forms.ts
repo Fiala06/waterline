@@ -86,7 +86,7 @@ export function parseReadings(form: FormData, params: TankParameter[], user: Use
 	for (const p of params) {
 		const raw = str(form, `v_${p.id}`);
 		if (raw === '') continue;
-		const v = num(form, `v_${p.id}`);
+		const v = num(form, `v_${p.id}`, { commaDecimal: paramDecimals(p, user) >= 3 });
 		if (v == null) {
 			errors[p.id] = 'Enter a number.';
 			continue;

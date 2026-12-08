@@ -12,6 +12,8 @@ export interface TestParam {
 	key?: string;
 	name: string;
 	unit: string;
+	/** three or more (SG) lets "1,025" be read as a decimal */
+	decimals?: number;
 	min: number | null;
 	max: number | null;
 	rangeText: string;
@@ -45,7 +47,7 @@ export function readingRow(
 	raw: string,
 	opts: { mode: 'new' | 'edit'; saved?: string; previous?: string | null }
 ): ReadingRow {
-	const v = parseNumber(raw);
+	const v = parseNumber(raw, { commaDecimal: (p.decimals ?? 0) >= 3 });
 	const st = v == null ? null : paramStatus(v, { min: p.min, max: p.max });
 	const saved = opts.saved ?? '';
 	const was = opts.mode !== 'edit' ? null : saved !== raw && saved ? saved : (opts.previous ?? null);

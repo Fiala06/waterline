@@ -100,11 +100,23 @@ export function formatNumber(value: number, decimals = 1): string {
 	return String(Object.is(r, -0) ? 0 : r);
 }
 
-/** Parse user input like "6,8" or " 40 " into a number; null if empty/invalid. */
-export function parseNumber(input: unknown): number | null {
-	if (typeof input !== 'string' && typeof input !== 'number') return null;
-	const s = String(input).trim().replace(',', '.');
-	if (s === '') return null;
+/**
+ * Parse user input like "6,8" or " 40 " into a number; null if empty or not a
+ * number. Nothing is guessed (#384): "6..5", "1,000.5" and "1,2,3" are refused,
+ * and so is "1,000", which could be a thousand or one. `commaDecimal` reads
+ * that last one as a decimal, for a value with three decimals (SG "1,025").
+ */
+export function parseNumber(input: unknown, opts: { commaDecimal?: boolean } = {}): number | null {
+	if (typeof input === 'number') return Number.isFinite(input) ? input : null;
+	if (typeof input !== 'string') return null;
+	let s = input.trim();
+	if (s.includes(',')) {
+		const m = /^([+-]?\d*),(\d+)$/.exec(s);
+		if (!m) return null;
+		if (m[2].length === 3 && !opts.commaDecimal && /[1-9]/.test(m[1])) return null;
+		s = `${m[1]}.${m[2]}`;
+	}
+	if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
 	const n = Number(s);
 	return Number.isFinite(n) ? n : null;
 }

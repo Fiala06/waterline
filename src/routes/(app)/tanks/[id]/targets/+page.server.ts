@@ -3,7 +3,7 @@ import { paramTip, whenToTest } from "$lib/tips";
 import { parseTestEvery } from "$lib/status";
 import { defaultParameters, fmtTarget, paramDecimals, paramGroup, paramLevel, paramUnit, storedValue } from "$lib/params";
 import { setFlash } from "$lib/server/flash";
-import { formValues, num, refuse, str } from "$lib/server/forms";
+import { formValues, NOT_A_NUMBER, notNumber, num, refuse, str } from "$lib/server/forms";
 import {
   addCustomParam,
   deleteCustomParam,
@@ -84,7 +84,10 @@ export const actions: Actions = {
         str(form, `${field}_${p.id}`) === fmtTarget(p, old, user)
       )
         return old;
-      const v = num(form, `${field}_${p.id}`);
+      // a value with three decimals (SG) can be typed "1,025"
+      const opts = { commaDecimal: paramDecimals(p, user) >= 3 };
+      const v = num(form, `${field}_${p.id}`, opts);
+      if (v == null && notNumber(form, `${field}_${p.id}`, opts)) errors[p.id] = NOT_A_NUMBER;
       return v == null ? null : storedValue(p, v, user);
     };
     const rows = existing.map((p) => {
@@ -144,6 +147,8 @@ export const actions: Actions = {
     );
     const values = formValues(form);
     if (!name) return refuse("custom", "Give the parameter a name.", values);
+    if (notNumber(form, "min") || notNumber(form, "max"))
+      return refuse("custom", "Enter a number for the target, or leave it blank.", values);
     if (min != null && max != null && min > max)
       return refuse("custom", "Min must be below max.", values);
     addCustomParam(locals.user!.id, params.id, {
