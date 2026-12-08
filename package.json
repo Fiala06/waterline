@@ -22,22 +22,22 @@
 		"seed": "curl -sf -X POST http://localhost:5173/dev/seed && echo"
 	},
 	"devDependencies": {
-		"@axe-core/playwright": "^4.14.0",
-		"@playwright/test": "^1.65.1",
+		"@axe-core/playwright": "^4.14.1",
+		"@playwright/test": "^1.65.2",
 		"@sveltejs/adapter-node": "^5.5.8",
 		"@sveltejs/kit": "^2.70.4",
-		"@sveltejs/vite-plugin-svelte": "^7.1.2",
+		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@types/better-sqlite3": "^9.6.0",
 		"@types/nodemailer": "^8.0.2",
 		"@types/web-push": "^3.6.4",
 		"@types/yazl": "^3.3.1",
 		"drizzle-kit": "^0.31.11",
-		"hyparquet-writer": "^0.18.0",
-		"svelte": "^5.59.1",
-		"svelte-check": "^4.7.8",
+		"hyparquet-writer": "^0.18.3",
+		"svelte": "^5.60.2",
+		"svelte-check": "^4.7.9",
 		"typescript": "^6.0.3",
-		"vite": "^8.3.8",
-		"vitest": "^5.1.1"
+		"vite": "^8.4.1",
+		"vitest": "^5.1.2"
 	},
 	"dependencies": {
 		"@auth/core": "^0.41.3",
