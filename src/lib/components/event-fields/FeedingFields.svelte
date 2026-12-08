@@ -20,10 +20,13 @@
 		recentFoods: { food: string; amount: unknown; unit: unknown; at: string }[];
 	} = $props();
 
+	let amount = $state(untrack(() => valueOf(values, 'amount')));
 	let feedUnit = $state(untrack(() => valueOf(values, 'unit') || (mode === 'new' ? 'pinches' : '')));
 	function pickFood(r: (typeof recentFoods)[number]) {
 		food = r.food;
 		if (typeof r.unit === 'string' && r.unit) feedUnit = r.unit;
+		// and the amount it was last fed at, still to be changed (#379)
+		if (r.amount != null && r.amount !== '') amount = String(r.amount);
 	}
 </script>
 
@@ -46,7 +49,7 @@
 	</div>
 	<div class="field">
 		<label class="label" for="amount">Amount</label>
-		<input class="input" id="amount" name="amount" inputmode="decimal" autocomplete="off" defaultValue={valueOf(values, 'amount')} placeholder="e.g. 2" aria-invalid={!!errors.amount} />
+		<input class="input" id="amount" name="amount" inputmode="decimal" autocomplete="off" bind:value={amount} placeholder="e.g. 2" aria-invalid={!!errors.amount} />
 		{#if errors.amount}<span class="error-text">✕ {errors.amount}</span>{/if}
 	</div>
 	<div class="field">

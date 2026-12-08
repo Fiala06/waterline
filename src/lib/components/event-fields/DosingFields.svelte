@@ -25,6 +25,7 @@
 		timeZone: string;
 	} = $props();
 
+	let amount = $state(untrack(() => valueOf(values, 'amount')));
 	let dosingUnit = $state(untrack(() => valueOf(values, 'unit') || 'mL'));
 	const lastDose = $derived(lastDoseOf(recentProducts, product));
 	// what the Product field offers (#73): recently dosed first, then saved products not dosed yet
@@ -33,6 +34,8 @@
 		product = name;
 		const r = recentProducts.find((x) => x.product === name);
 		if (typeof r?.unit === 'string') dosingUnit = r.unit;
+		// and the amount it was last dosed at, still to be changed (#379)
+		if (r?.amount != null && r.amount !== '') amount = String(r.amount);
 	}
 	const savedLink = $derived(productLinks.find((l) => l.name.trim().toLowerCase() === product.trim().toLowerCase()));
 	const doseHint = $derived(hintFor(recentProducts, product, productChoices.length, timeZone));
@@ -56,7 +59,7 @@
 	</div>
 	<div class="field">
 		<label class="label" for="amount">Amount</label>
-		<input class="input" id="amount" name="amount" inputmode="decimal" autocomplete="off" defaultValue={valueOf(values, 'amount')} aria-invalid={!!errors.amount} />
+		<input class="input" id="amount" name="amount" inputmode="decimal" autocomplete="off" bind:value={amount} aria-invalid={!!errors.amount} />
 		{#if errors.amount}<span class="error-text">✕ {errors.amount}</span>{/if}
 	</div>
 	<div class="field">
