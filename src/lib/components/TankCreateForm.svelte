@@ -103,7 +103,11 @@
 			<label class="label" for="nominalVolume">Volume</label>
 			<div class="unit-input">
 				<input id="nominalVolume" name="nominalVolume" inputmode="decimal" defaultValue={values.nominalVolume ?? ''} placeholder="—" />
-				<span class="unit">{volUnit}</span>
+				<!-- gal or L for this tank (#396): what was typed is read in the unit picked -->
+				<select class="unit-pick" name="volumeUnit" aria-label="Volume unit" value={values.volumeUnit ?? (volUnit === 'L' ? 'L' : 'gal')}>
+					<option value="gal" selected={(values.volumeUnit ?? (volUnit === 'L' ? 'L' : 'gal')) === 'gal'}>gal</option>
+					<option value="L" selected={(values.volumeUnit ?? (volUnit === 'L' ? 'L' : 'gal')) === 'L'}>L</option>
+				</select>
 			</div>
 			{#if errors.nominalVolume}<span class="error-text">✕ {errors.nominalVolume}</span>{/if}
 		</div>
@@ -247,5 +251,28 @@
 		.paged .btn-primary {
 			padding: 0 22px;
 		}
+	}
+	/* "gal ▾" at the end of the volume box: the whole height is its tap target */
+	.unit-pick {
+		align-self: stretch;
+		min-width: 56px;
+		padding: 0 16px 0 4px;
+		margin-right: -8px;
+		border: none;
+		appearance: none;
+		-webkit-appearance: none;
+		background-color: transparent;
+		background-image:
+			linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+			linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+		background-position:
+			calc(100% - 9px) 54%,
+			calc(100% - 5px) 54%;
+		background-size: 4px 4px;
+		background-repeat: no-repeat;
+		font: inherit;
+		font-size: 14px;
+		color: var(--text-muted);
+		cursor: pointer;
 	}
 </style>

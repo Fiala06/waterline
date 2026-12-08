@@ -61,6 +61,8 @@
 
 	let unitSystem = $state(untrack(() => u.unitSystem));
 	let hardnessUnit = $state(untrack(() => u.hardnessUnit));
+	// temperature on its own (#396): unset follows the unit system
+	let tempUnit = $state(untrack(() => u.tempUnit ?? (u.unitSystem === 'imperial' ? 'f' : 'c')));
 	let currency = $state(untrack(() => u.currency));
 	let timeZone = $state(untrack(() => u.timeZone));
 	let leadDays = $state(untrack(() => p.leadDays));
@@ -211,10 +213,17 @@
 			<h2 id="units-h">Units & region<SectionLink id="units" label="Units & region" /></h2>
 			<div class="rows">
 				<div class="row pick">
-					<label class="k" for="unitSystem">Unit system</label>
+					<label class="k" for="unitSystem">Volume & size</label>
 					<select class="input" id="unitSystem" name="unitSystem" form="settings-form" bind:value={unitSystem}>
-						<option value="imperial">Imperial (gal · °F · in)</option>
-						<option value="metric">Metric (L · °C · cm)</option>
+						<option value="imperial">Gallons · inches</option>
+						<option value="metric">Litres · cm</option>
+					</select>
+				</div>
+				<div class="row pick">
+					<label class="k" for="tempUnit">Temperature</label>
+					<select class="input" id="tempUnit" name="tempUnit" form="settings-form" bind:value={tempUnit}>
+						<option value="f">°F</option>
+						<option value="c">°C</option>
 					</select>
 				</div>
 				<div class="row pick">

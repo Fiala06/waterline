@@ -123,8 +123,8 @@
 
 	// ── Heater ──
 	let hVolume = $state(untrack(() => data.tank?.actualVolume || data.tank?.nominalVolume || ''));
-	let hRoom = $state(untrack(() => data.imperial ? '68' : '20'));
-	let hTarget = $state(untrack(() => data.readings.temp?.max || data.readings.temp?.value || (data.imperial ? '78' : '26')));
+	let hRoom = $state(untrack(() => data.fahrenheit ? '68' : '20'));
+	let hTarget = $state(untrack(() => data.readings.temp?.max || data.readings.temp?.value || (data.fahrenheit ? '78' : '26')));
 	const heater = $derived.by(() => {
 		const [v, r, g] = [n(hVolume), n(hRoom), n(hTarget)];
 		return v == null || r == null || g == null ? null : heaterSize(toL(v), toC(r), toC(g));
@@ -314,7 +314,7 @@
 			<!-- 3 · Heater -->
 			<section id="heater" class="sec" aria-labelledby="heater-h">
 				<h2 id="heater-h">Heater size</h2>
-				<p class="lede">From the water volume and how far above the room the tank is kept. About {formatNumber(perVol(WATTS_PER_L_PER_C), 2)} W per {vUnit} for each {data.imperial ? '°F' : '°C'}{data.imperial ? ' × 1.8' : ''}, rounded up to a common size.</p>
+				<p class="lede">From the water volume and how far above the room the tank is kept. About {formatNumber(perVol(WATTS_PER_L_PER_C), 2)} W per {vUnit} for each {data.fahrenheit ? '°F' : '°C'}{data.fahrenheit ? ' × 1.8' : ''}, rounded up to a common size.</p>
 				<div class="grid3">
 					{@render field('h-vol', 'Tank water', hVolume, (v) => (hVolume = v), vUnit)}
 					{@render field('h-room', 'Room, at its coldest', hRoom, (v) => (hRoom = v), data.units.temp)}

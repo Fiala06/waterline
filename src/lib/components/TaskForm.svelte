@@ -106,6 +106,18 @@
 	let endsTimes = $state(untrack(() => values.endsTimes));
 	let tempOn = $state(untrack(() => values.tempOn));
 	let tempUntil = $state(untrack(() => values.tempUntil));
+	// More options starts open when anything in it isn't the default (#400)
+	const moreSet = untrack(
+		() =>
+			(values.graceDays ?? '0') !== '0' ||
+			(values.remindChoice ?? 'send') !== 'send' ||
+			!!values.avoidWaterChange ||
+			!!values.tempOn ||
+			(values.ends ?? 'never') !== 'never' ||
+			['remindTime', 'tempEvery', 'tempUntil', 'endsOn', 'endsTimes'].some((k) => !!errors[k])
+	);
+	// bound, so the form's other changes don't fold it back
+	let moreOpen = $state(moreSet);
 	let triggerKind = $state(untrack(() => values.triggerKind));
 	let busy = $state(false);
 
@@ -348,89 +360,93 @@
 			</fieldset>
 		{/if}
 
-		<div class="field">
-			<label class="label" for="t-grace">Late is fine for</label>
-			<select class="input" id="t-grace" name="graceDays" value={values.graceDays}>
-				<option value="0">No days: overdue the day after</option>
-				<option value="1">1 day</option>
-				<option value="2">2 days</option>
-				<option value="3">3 days</option>
-			</select>
-			<small class="muted">Within it a late task reads ▲ Due, with no overdue alert.</small>
-		</div>
-
-		<!-- #180: when on its day it's pushed; the time field shows for "At a set time", by CSS, so it works without scripts -->
-		<div class="field">
-			<label class="label" for="t-remind">Push it</label>
-			<div class="remind-row">
-				<select class="input" id="t-remind" name="remindChoice" bind:value={remindChoice}>
-					<option value="send">At my send time</option>
-					{#if tanks.find((t) => t.id === tankId)?.lights || remindChoice === 'before_lights' || remindChoice === 'lights_off'}
-						<option value="before_lights">Before lights on</option>
-						<option value="lights_off">At lights off</option>
-					{/if}
-					<option value="time">At a set time</option>
-				</select>
-				<input class="input remind-time" type="time" name="remindTime" aria-label="Push it at" value={values.remindTime ?? ''} aria-invalid={!!errors.remindTime} />
-			</div>
-			{#if errors.remindTime}<span class="error-text">✕ {errors.remindTime}</span>{/if}
-			<small class="muted">On its day{remindChoice === 'before_lights' ? ', 30 minutes before the lights come on' : ''}, and at that time in the calendar feed. Quiet hours hold it back.</small>
-		</div>
-
-		{#if repeat === 'every' && mode === 'edit'}
-			<!-- for a while (#171): tighter during an outbreak, then back by itself; the inputs show
-			     with the box ticked, by CSS, so it works without scripts too -->
-			<fieldset class="field temp">
-				<legend class="label">For a while</legend>
-				<label class="check-row"><input type="checkbox" name="tempOn" bind:checked={tempOn} onchange={() => { if (tempOn && !tempUntil && today) tempUntil = addDays(today, 14); }} />More often until a date, then back to this</label>
-				<div class="temp-in">
-					<div class="every">
-						<span class="times-word">Every</span>
-						<input class="input num-in" name="tempEvery" inputmode="numeric" value={values.tempEvery} aria-label="Every how many days for a while" aria-invalid={!!errors.tempEvery} />
-						<span class="times-word">days until</span>
-					</div>
-					<DateField name="tempUntil" id="t-temp-until" bind:value={tempUntil} label="Until" format="weekday" min={today} {today} invalid={!!errors.tempUntil} />
-					{#if errors.tempEvery}<span class="error-text">✕ {errors.tempEvery}</span>{/if}
-					{#if errors.tempUntil}<span class="error-text">✕ {errors.tempUntil}</span>{/if}
-					{#if values.tempClear}<small class="muted">Or sooner, once {values.tempClear}: a test that reads it ends it.</small>{/if}
-					<small class="muted">History notes when it starts and when it's back to every {days > 1 ? `${days} days` : 'day'}.</small>
-				</div>
-			</fieldset>
-		{/if}
-
-		{#if repeat === 'every' || repeat === 'days'}
-			<!-- not on water-change day (#178): due the day one's logged, it moves on a day -->
+		<!-- the rest, folded (#400): open when one of them is set, or has an error -->
+		<details class="more" bind:open={moreOpen}>
+			<summary>More options</summary>
 			<div class="field">
-				<label class="check-row"><input type="checkbox" name="avoidWaterChange" defaultChecked={values.avoidWaterChange} />Not on water-change day</label>
-				<small class="muted">If a water change is logged the day it’s due, it moves to the next day.</small>
+				<label class="label" for="t-grace">Late is fine for</label>
+				<select class="input" id="t-grace" name="graceDays" value={values.graceDays}>
+					<option value="0">No days: overdue the day after</option>
+					<option value="1">1 day</option>
+					<option value="2">2 days</option>
+					<option value="3">3 days</option>
+				</select>
+				<small class="muted">Within it a late task reads ▲ Due, with no overdue alert.</small>
 			</div>
-		{/if}
 
-		{#if repeat !== 'no' && repeat !== 'after'}
-			<!-- a course (a treatment, a round of doses) stops: on a date, or after N times -->
-			<fieldset class="field">
-				<legend class="label">Ends</legend>
-				<div class="segmented ends-seg">
-					<label><input type="radio" name="ends" value="never" bind:group={ends} />Never</label>
-					<label><input type="radio" name="ends" value="on" bind:group={ends} />On a date</label>
-					<label><input type="radio" name="ends" value="times" bind:group={ends} />After</label>
+			<!-- #180: when on its day it's pushed; the time field shows for "At a set time", by CSS, so it works without scripts -->
+			<div class="field">
+				<label class="label" for="t-remind">Push it</label>
+				<div class="remind-row">
+					<select class="input" id="t-remind" name="remindChoice" bind:value={remindChoice}>
+						<option value="send">At my send time</option>
+						{#if tanks.find((t) => t.id === tankId)?.lights || remindChoice === 'before_lights' || remindChoice === 'lights_off'}
+							<option value="before_lights">Before lights on</option>
+							<option value="lights_off">At lights off</option>
+						{/if}
+						<option value="time">At a set time</option>
+					</select>
+					<input class="input remind-time" type="time" name="remindTime" aria-label="Push it at" value={values.remindTime ?? ''} aria-invalid={!!errors.remindTime} />
 				</div>
-				{#if ends === 'on'}
-					<div class="ends-in">
-						<DateField name="endsOn" id="t-ends" bind:value={endsOn} required label="Last day" format="weekday" min={nextDue || today} {today} invalid={!!errors.endsOn} />
-						{#if errors.endsOn}<span class="error-text">✕ {errors.endsOn}</span>{/if}
-					</div>
-				{:else if ends === 'times'}
-					<div class="ends-in">
+				{#if errors.remindTime}<span class="error-text">✕ {errors.remindTime}</span>{/if}
+				<small class="muted">On its day{remindChoice === 'before_lights' ? ', 30 minutes before the lights come on' : ''}, and at that time in the calendar feed. Quiet hours hold it back.</small>
+			</div>
+
+			{#if repeat === 'every' && mode === 'edit'}
+				<!-- for a while (#171): tighter during an outbreak, then back by itself; the inputs show
+				     with the box ticked, by CSS, so it works without scripts too -->
+				<fieldset class="field temp">
+					<legend class="label">For a while</legend>
+					<label class="check-row"><input type="checkbox" name="tempOn" bind:checked={tempOn} onchange={() => { if (tempOn && !tempUntil && today) tempUntil = addDays(today, 14); }} />More often until a date, then back to this</label>
+					<div class="temp-in">
 						<div class="every">
-							<input class="input num-in" name="endsTimes" inputmode="numeric" bind:value={endsTimes} aria-label="How many times" aria-invalid={!!errors.endsTimes} />
-							<span class="times-word">{times}{#if timesEnd}<span class="muted">{` · ends ${fmtDate(timesEnd)}`}</span>{/if}</span>
+							<span class="times-word">Every</span>
+							<input class="input num-in" name="tempEvery" inputmode="numeric" value={values.tempEvery} aria-label="Every how many days for a while" aria-invalid={!!errors.tempEvery} />
+							<span class="times-word">days until</span>
 						</div>
-						{#if errors.endsTimes}<span class="error-text">✕ {errors.endsTimes}</span>{/if}
+						<DateField name="tempUntil" id="t-temp-until" bind:value={tempUntil} label="Until" format="weekday" min={today} {today} invalid={!!errors.tempUntil} />
+						{#if errors.tempEvery}<span class="error-text">✕ {errors.tempEvery}</span>{/if}
+						{#if errors.tempUntil}<span class="error-text">✕ {errors.tempUntil}</span>{/if}
+						{#if values.tempClear}<small class="muted">Or sooner, once {values.tempClear}: a test that reads it ends it.</small>{/if}
+						<small class="muted">History notes when it starts and when it's back to every {days > 1 ? `${days} days` : 'day'}.</small>
 					</div>
-				{/if}
-			</fieldset>
-		{/if}
+				</fieldset>
+			{/if}
+
+			{#if repeat === 'every' || repeat === 'days'}
+				<!-- not on water-change day (#178): due the day one's logged, it moves on a day -->
+				<div class="field">
+					<label class="check-row"><input type="checkbox" name="avoidWaterChange" defaultChecked={values.avoidWaterChange} />Not on water-change day</label>
+					<small class="muted">If a water change is logged the day it’s due, it moves to the next day.</small>
+				</div>
+			{/if}
+
+			{#if repeat !== 'no' && repeat !== 'after'}
+				<!-- a course (a treatment, a round of doses) stops: on a date, or after N times -->
+				<fieldset class="field">
+					<legend class="label">Ends</legend>
+					<div class="segmented ends-seg">
+						<label><input type="radio" name="ends" value="never" bind:group={ends} />Never</label>
+						<label><input type="radio" name="ends" value="on" bind:group={ends} />On a date</label>
+						<label><input type="radio" name="ends" value="times" bind:group={ends} />After</label>
+					</div>
+					{#if ends === 'on'}
+						<div class="ends-in">
+							<DateField name="endsOn" id="t-ends" bind:value={endsOn} required label="Last day" format="weekday" min={nextDue || today} {today} invalid={!!errors.endsOn} />
+							{#if errors.endsOn}<span class="error-text">✕ {errors.endsOn}</span>{/if}
+						</div>
+					{:else if ends === 'times'}
+						<div class="ends-in">
+							<div class="every">
+								<input class="input num-in" name="endsTimes" inputmode="numeric" bind:value={endsTimes} aria-label="How many times" aria-invalid={!!errors.endsTimes} />
+								<span class="times-word">{times}{#if timesEnd}<span class="muted">{` · ends ${fmtDate(timesEnd)}`}</span>{/if}</span>
+							</div>
+							{#if errors.endsTimes}<span class="error-text">✕ {errors.endsTimes}</span>{/if}
+						</div>
+					{/if}
+				</fieldset>
+			{/if}
+		</details>
 
 		{#if routine}
 			<p class="hint">{type === 'dosing' ? 'Marking it done logs the dose in History.' : 'Marking it done logs the feeding in History.'}</p>
@@ -841,5 +857,34 @@
 	}
 	.temp:not(:has(input[name='tempOn']:checked)) .temp-in {
 		display: none;
+	}
+	/* More options: a quiet line that opens the rest */
+	.more {
+		display: flex;
+		flex-direction: column;
+	}
+	.more > summary {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		font-weight: 800;
+		cursor: pointer;
+		list-style: none;
+		border-top: 1px solid var(--divider);
+	}
+	.more > summary::-webkit-details-marker {
+		display: none;
+	}
+	.more > summary::after {
+		content: '▾';
+		font-size: 12px;
+		color: var(--text-muted);
+	}
+	.more[open] > summary::after {
+		content: '▴';
+	}
+	.more[open] {
+		gap: inherit;
 	}
 </style>

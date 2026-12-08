@@ -254,6 +254,7 @@ async function build(id: string, user: User, list: Tank[], format: 'zip' | 'csv'
 				displayName: user.displayName,
 				unitSystem: user.unitSystem,
 				hardnessUnit: user.hardnessUnit,
+				tempUnit: user.tempUnit,
 				timeZone: user.timeZone,
 				notifications: prefs ? backupNotifications(prefs) : null,
 				products: db

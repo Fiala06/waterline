@@ -24,7 +24,7 @@ test('core flow', async ({ page }, info) => {
 	await expect(page.getByRole('heading', { name: 'Create your first tank' })).toBeVisible();
 	await page.getByLabel('Tank name').fill('Riverbed 40');
 	await page.locator('label', { hasText: 'Planted' }).click();
-	await page.getByLabel('Volume').fill('40');
+	await page.getByLabel('Volume', { exact: true }).fill('40');
 	await page.getByRole('button', { name: 'Create tank' }).click();
 
 	await expect(page.getByRole('status')).toContainText('✓ Tank created');

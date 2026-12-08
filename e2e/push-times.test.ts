@@ -1,5 +1,5 @@
 import { expect, test } from './test';
-import { newKeeperWithTank, open } from './helpers';
+import { moreOptions, newKeeperWithTank, open } from './helpers';
 
 // #180: a task's time of day, and Settings › Notifications' one push per tank and quiet hours
 test('a task pushed at a time of its own, and quiet hours in Settings', async ({ page }, info) => {
@@ -9,6 +9,7 @@ test('a task pushed at a time of its own, and quiet hours in Settings', async ({
 	// a tank without a light schedule offers the send time or a time
 	await open(page, `/tasks/new?tank=${tankId}`);
 	await page.getByRole('textbox', { name: 'Task' }).fill('Feed the plecos');
+	await moreOptions(page);
 	const when = page.getByLabel('Push it', { exact: true });
 	await expect(when.locator('option')).toHaveText(['At my send time', 'At a set time']);
 	await expect(page.getByLabel('Push it at')).toBeHidden();

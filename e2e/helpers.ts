@@ -20,7 +20,7 @@ export async function newKeeperWithTank(page: Page, tag: string, type: 'Freshwat
 	await page.getByLabel('Tank name').fill('Riverbed 40');
 	await page.locator('label', { hasText: type }).click();
 	if (grown) await page.getByRole('group', { name: 'How is it grown?' }).locator('label', { hasText: grown }).click();
-	await page.getByLabel('Volume').fill('40');
+	await page.getByLabel('Volume', { exact: true }).fill('40');
 	await page.getByRole('button', { name: 'Create tank' }).click();
 	await expect(page.getByRole('heading', { name: 'No readings yet' })).toBeVisible();
 	return email;
@@ -98,4 +98,10 @@ export async function jpeg(color = '#2a8c84', name = 'tank.jpg', taken?: { at: s
 	if (taken) img = img.withExif({ IFD2: { DateTimeOriginal: taken.at, ...(taken.offset ? { OffsetTimeOriginal: taken.offset } : {}) } });
 	const buffer = await img.toBuffer();
 	return { name, mimeType: 'image/jpeg', buffer };
+}
+
+/** Open the task form's More options (#400), if it's folded. */
+export async function moreOptions(page: Page) {
+	const more = page.locator('details.more');
+	if ((await more.getAttribute('open')) == null) await more.locator('summary').click();
 }

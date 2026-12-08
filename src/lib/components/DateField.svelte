@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MonthPick from './MonthPick.svelte';
 	// A date field that reads like the designs ("Mar 8, 2025", "Thu, Sep 25", "Today") and
 	// opens a calendar sheet (G9 look). Without JS it is the browser's own date input.
 	import { onMount } from 'svelte';
@@ -91,7 +92,7 @@
 		</div>
 		<div class="nav">
 			<button type="button" class="btn-icon" aria-label="Previous month" disabled={!canPrev} onclick={() => shiftMonth(-1)}>‹</button>
-			<div class="month">{monthLabel}</div>
+			<MonthPick bind:month min={min ?? ''} max={max ?? ''} />
 			<button type="button" class="btn-icon" aria-label="Next month" disabled={!canNext} onclick={() => shiftMonth(1)}>›</button>
 		</div>
 		<div class="grid" role="group" aria-label={monthLabel}>
@@ -172,10 +173,6 @@
 	.nav .btn-icon:disabled {
 		opacity: 0.35;
 		cursor: default;
-	}
-	.month {
-		font-size: 17px;
-		font-weight: 800;
 	}
 	.grid {
 		display: grid;

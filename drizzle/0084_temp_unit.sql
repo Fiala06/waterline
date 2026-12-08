@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `temp_unit` text;

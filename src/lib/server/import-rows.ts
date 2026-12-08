@@ -16,7 +16,7 @@ import {
 import { fmtMoney, parseMoney } from '$lib/money';
 import { MAX_LIVESTOCK_COUNT, validLivestockCount } from '$lib/livestock';
 import { fmtDateLong, isDate } from '$lib/time';
-import type { UnitPrefs, UnitSystem } from '$lib/units';
+import { fahrenheit, type UnitPrefs, type UnitSystem } from '$lib/units';
 import { exactSpecies } from './species';
 
 export const IMPORT_LISTS = ['livestock', 'plants', 'equipment', 'expenses'] as const;
@@ -561,7 +561,7 @@ function checkEquipment(c: Cells, ctx: ImportContext, headers: Record<string, st
 			else if (n < 0) problems.push(`${f.label} is below 0`);
 			else {
 				const system = headerSystem(f.quantity, headers[f.key] ?? '');
-				specs[f.key] = specToStored(f, n, system ? { ...ctx.prefs, unitSystem: system } : ctx.prefs);
+				specs[f.key] = specToStored(f, n, system ? { ...ctx.prefs, unitSystem: system, tempUnit: null } : ctx.prefs);
 			}
 		} else if (f.kind === 'select') {
 			const o = pick(v, FILTER_WORDS);
@@ -608,7 +608,7 @@ function examples(list: ImportList, prefs: UnitPrefs): Cells[] {
 	}
 	return [
 		{ type: 'Filter', brand: 'Tidewell', model: 'C-400', filterType: 'Canister', flowLh: imperial ? '300' : '1135', media: 'Ceramic + sponge', installed: '2026-01-15', notes: 'Rinse the sponge monthly' },
-		{ type: 'Heater', brand: 'Tidewell', watts: '200', setC: imperial ? '77' : '25' },
+		{ type: 'Heater', brand: 'Tidewell', watts: '200', setC: fahrenheit(prefs) ? '77' : '25' },
 		{ type: 'Light', model: 'Lumen 60', photoperiodH: '8', intensity: '70', spectrum: 'Full spectrum' }
 	];
 }

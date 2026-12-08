@@ -204,7 +204,7 @@ function unitsFor(p: HistoryParam, header: string, prefs: UnitPrefs): UnitPrefs 
 	const u = /\(([^)]*)\)/.exec(header)?.[1].toLowerCase() ?? '';
 	if (!u) return prefs;
 	const q = quantityOf(p.key);
-	if (q === 'temp') return /f/.test(u) ? { ...prefs, unitSystem: 'imperial' } : /c/.test(u) ? { ...prefs, unitSystem: 'metric' } : prefs;
+	if (q === 'temp') return /f/.test(u) ? { ...prefs, tempUnit: 'f' } : /c/.test(u) ? { ...prefs, tempUnit: 'c' } : prefs;
 	if (q === 'hardness') return /ppm|mg/.test(u) ? { ...prefs, hardnessUnit: 'ppm' } : /d[gk]h|°d/.test(u) ? { ...prefs, hardnessUnit: 'dgh' } : prefs;
 	return prefs;
 }
@@ -372,7 +372,7 @@ function checkWaterChange(c: Cells, ctx: HistoryContext, headers: Record<string,
 			// the unit the cell or column names ("10 L", "Volume (gal)"), else the keeper's
 			const cell = /gal/i.test(rawV) ? 'imperial' : /\bl\b|lit(er|re)/i.test(rawV) ? 'metric' : null;
 			const system = cell ?? headerSystem('volume', headers.volume ?? '');
-			volumeL = toStored(n, 'volume', system ? { ...ctx.prefs, unitSystem: system } : ctx.prefs);
+			volumeL = toStored(n, 'volume', system ? { ...ctx.prefs, unitSystem: system, tempUnit: null } : ctx.prefs);
 		}
 	}
 	if (!rawP && !rawV) problems.push('No amount');

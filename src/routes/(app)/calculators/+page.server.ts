@@ -11,7 +11,7 @@ import { num, refuse, str } from '$lib/server/forms';
 import { createEvent, latestReadings } from '$lib/server/logs';
 import { listProducts } from '$lib/server/products';
 import { getTank, listParams, listTanks, updateTank } from '$lib/server/tanks';
-import { formatNumber, toDisplay, toStored, unitLabel } from '$lib/units';
+import { fahrenheit, formatNumber, toDisplay, toStored, unitLabel } from '$lib/units';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, parent, url }) => {
@@ -52,6 +52,7 @@ export const load: PageServerLoad = async ({ locals, parent, url }) => {
 			: null,
 		units: { vol: unitLabel('volume', user), len: unitLabel('length', user), temp: unitLabel('temp', user), gh: unitLabel('hardness', user, 'gh'), kh: unitLabel('hardness', user, 'kh') },
 		imperial: user.unitSystem === 'imperial',
+		fahrenheit: fahrenheit(user),
 		hardnessPpm: user.hardnessUnit === 'ppm',
 		params,
 		readings: { no3: by('no3'), ph: by('ph'), kh: by('kh'), gh: by('gh'), temp: by('temp') },

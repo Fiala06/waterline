@@ -87,7 +87,7 @@ test('a custom parameter from another tank, added again in one tap', async ({ pa
 	await open(page, '/tanks/new');
 	await page.getByLabel('Tank name').fill('Reef 24');
 	await page.locator('label', { hasText: 'Reef' }).click();
-	await page.getByLabel('Volume').fill('24');
+	await page.getByLabel('Volume', { exact: true }).fill('24');
 	await page.getByRole('button', { name: 'Create tank' }).click();
 	await expect(page.getByRole('status')).toContainText('✓ Tank created');
 	const second = new URL(page.url()).searchParams.get('tank')!;

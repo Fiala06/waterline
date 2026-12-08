@@ -78,6 +78,8 @@ export const actions: Actions = {
 			displayName,
 			unitSystem: str(form, 'unitSystem') === 'metric' ? 'metric' : 'imperial',
 			hardnessUnit: str(form, 'hardnessUnit') === 'ppm' ? 'ppm' : 'dgh',
+			// chosen on its own (#396); a form without it keeps what was there
+			tempUnit: str(form, 'tempUnit') === 'f' ? 'f' : str(form, 'tempUnit') === 'c' ? 'c' : user.tempUnit,
 			currency: isCurrency(str(form, 'currency')) ? str(form, 'currency') : user.currency,
 			timeZone: parseTimeZone(str(form, 'timeZone'), user.timeZone),
 			theme: theme === 'dark' || theme === 'light' ? theme : 'system'

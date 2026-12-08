@@ -49,6 +49,8 @@
 	let snoozing = $state<TaskAlert['task'] | null>(null);
 	let snoozeTank = $state('');
 	let snoozeOpen = $state(false);
+	// Snooze ▾, or the ▾ beside Mark done: done on another day (#400)
+	let sheetMode = $state<'snooze' | 'done'>('snooze');
 	// where the Snooze ▾ button is, so the desktop menu hangs under it
 	let snoozeAnchor = $state<DOMRect | null>(null);
 	function snooze(e: Event, a: TaskAlert) {
@@ -56,8 +58,21 @@
 		snoozing = a.task;
 		snoozeTank = a.tankName;
 		snoozeAnchor = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		sheetMode = 'snooze';
 		snoozeOpen = true;
 	}
+	function doneOn(e: Event, a: TaskAlert) {
+		snoozing = a.task;
+		snoozeTank = a.tankName;
+		snoozeAnchor = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		sheetMode = 'done';
+		snoozeOpen = true;
+	}
+	// the ▾ beside Mark done needs scripts to open its menu: drawn once they run
+	let hydrated = $state(false);
+	$effect(() => {
+		hydrated = true;
+	});
 </script>
 
 <svelte:head><title>Alerts · Waterline</title></svelte:head>
@@ -170,6 +185,16 @@
 									>{a.task.kind === 'review' ? 'Review' : (formDoneLabel(a.task) ?? 'Mark done')}</button
 								>
 							</form>
+							{#if hydrated && a.task.kind !== 'review'}
+								<!-- done on another day, or count what's logged (#400) -->
+								<button
+									type="button"
+									class="btn btn-primary more-done"
+									aria-label="Done on another day: {a.title}"
+									aria-expanded={snoozeOpen && sheetMode === 'done' && snoozing?.id === a.taskId}
+									onclick={(e) => doneOn(e, a)}><span aria-hidden="true">▾</span></button
+								>
+							{/if}
 						</div>
 					</div>
 				{/each}
@@ -232,7 +257,7 @@
 	</p>
 </div>
 
-<SnoozeSheet bind:open={snoozeOpen} task={snoozing} tankName={snoozeTank} today={data.today} anchor={snoozeAnchor} />
+<SnoozeSheet bind:open={snoozeOpen} mode={sheetMode} task={snoozing} tankName={snoozeTank} today={data.today} anchor={snoozeAnchor} />
 
 <style>
 	.page {
@@ -412,6 +437,17 @@
 		justify-content: flex-end;
 		align-items: center;
 		gap: 6px;
+	}
+	/* Mark done ▾: the menu's half of a split button (#400) */
+	.acts:has(.more-done) .mark {
+		border-right-width: 0;
+	}
+	.more-done {
+		min-height: 40px;
+		min-width: 36px;
+		padding: 0;
+		margin-left: -6px;
+		border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent);
 	}
 	.mark {
 		display: inline-flex;

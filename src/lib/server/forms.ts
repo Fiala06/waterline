@@ -66,7 +66,10 @@ export function parseTankForm(form: FormData, prefs: UnitPrefs) {
       return null;
     }
     if (v <= 0) errors[key] = "Enter a volume above 0.";
-    return toStored(v, "volume", prefs);
+    // a new tank's form picks gal or L for itself (#396)
+    const picked = str(form, "volumeUnit");
+    const unitSystem = picked === "L" ? "metric" : picked === "gal" ? "imperial" : prefs.unitSystem;
+    return toStored(v, "volume", { ...prefs, unitSystem });
   };
   const length = (key: string) => {
     const v = num(form, key);

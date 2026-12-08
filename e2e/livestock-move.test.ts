@@ -8,7 +8,7 @@ test('move some of a group to another tank, then the rest', async ({ page }, inf
 	await open(page, '/tanks/new');
 	await page.getByLabel('Tank name').fill('Display 200');
 	await page.locator('label', { hasText: 'Freshwater' }).click();
-	await page.getByLabel('Volume').fill('50');
+	await page.getByLabel('Volume', { exact: true }).fill('50');
 	await page.getByRole('button', { name: 'Create tank' }).click();
 	await expect(page.getByRole('status')).toContainText('✓ Tank created');
 

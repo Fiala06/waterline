@@ -3,10 +3,24 @@
 
 export type UnitSystem = 'imperial' | 'metric';
 export type HardnessUnit = 'dgh' | 'ppm';
+export type TempUnit = 'f' | 'c';
 export interface UnitPrefs {
+	/** volume and length: gal and in, or L and cm */
 	unitSystem: UnitSystem;
 	hardnessUnit: HardnessUnit;
+	/** temperature, chosen on its own (#396); unset follows the unit system */
+	tempUnit?: TempUnit | null;
 }
+
+/** The units a device's language suggests (#396): gallons and °F in the US, Liberia and Myanmar, else litres and °C. */
+export function guessUnitSystem(locale: string | undefined): UnitSystem {
+	const region = locale ? (/[-_]([A-Za-z]{2})\b/.exec(locale)?.[1] ?? '').toUpperCase() : '';
+	if (!region) return locale && /^en$/i.test(locale) ? 'imperial' : locale ? 'metric' : 'imperial';
+	return ['US', 'LR', 'MM'].includes(region) ? 'imperial' : 'metric';
+}
+
+/** Whether temperatures are shown in °F: the keeper's own choice, else the unit system's. */
+export const fahrenheit = (prefs: UnitPrefs) => (prefs.tempUnit ? prefs.tempUnit === 'f' : prefs.unitSystem === 'imperial');
 
 /** Which conversion a stored quantity needs. `none` = shown as stored. */
 export type Quantity = 'volume' | 'temp' | 'length' | 'hardness' | 'none';
@@ -43,7 +57,7 @@ export function toDisplay(value: number, q: Quantity, prefs: UnitPrefs): number 
 		case 'volume':
 			return imperial ? lToGal(value) : value;
 		case 'temp':
-			return imperial ? cToF(value) : value;
+			return fahrenheit(prefs) ? cToF(value) : value;
 		case 'length':
 			return imperial ? cmToIn(value) : value;
 		case 'hardness':
@@ -60,7 +74,7 @@ export function toStored(value: number, q: Quantity, prefs: UnitPrefs): number {
 		case 'volume':
 			return imperial ? galToL(value) : value;
 		case 'temp':
-			return imperial ? fToC(value) : value;
+			return fahrenheit(prefs) ? fToC(value) : value;
 		case 'length':
 			return imperial ? inToCm(value) : value;
 		case 'hardness':
@@ -80,7 +94,7 @@ export function unitLabel(q: Quantity, prefs: UnitPrefs, hardness: 'gh' | 'kh' =
 		case 'volume':
 			return imperial ? 'gal' : 'L';
 		case 'temp':
-			return imperial ? '°F' : '°C';
+			return fahrenheit(prefs) ? '°F' : '°C';
 		case 'length':
 			return imperial ? 'in' : 'cm';
 		case 'hardness':

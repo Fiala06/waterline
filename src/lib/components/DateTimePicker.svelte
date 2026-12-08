@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MonthPick from './MonthPick.svelte';
 	import { untrack } from 'svelte';
 	// G9 · Date / time picker. Backdating is allowed; future dates are disabled.
 	// Quick picks under the title set an earlier time in one tap, like Now.
@@ -107,7 +108,7 @@
 	<div class="cal">
 		<div class="nav">
 			<button type="button" class="btn-icon" aria-label="Previous month" onclick={() => shiftMonth(-1)}>‹</button>
-			<div class="month">{monthLabel}</div>
+			<MonthPick bind:month max={today} />
 			<button
 				type="button"
 				class="btn-icon"
@@ -189,10 +190,6 @@
 	.nav .btn-icon:disabled {
 		opacity: 0.35;
 		cursor: default;
-	}
-	.month {
-		font-size: 16px;
-		font-weight: 800;
 	}
 	.grid {
 		display: grid;

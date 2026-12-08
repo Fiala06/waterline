@@ -122,6 +122,7 @@ export const load: LayoutServerLoad = ({ locals, url, cookies, params, route, is
 			isAdmin: user.isAdmin,
 			unitSystem: user.unitSystem,
 			hardnessUnit: user.hardnessUnit,
+			tempUnit: user.tempUnit,
 			timeZone: user.timeZone,
 			theme: user.theme,
 			currency: user.currency,

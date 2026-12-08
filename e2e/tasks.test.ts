@@ -1,5 +1,5 @@
 import { expect, test } from './test';
-import { dateValue, newKeeperWithTank, open, pickDate } from './helpers';
+import { dateValue, moreOptions, newKeeperWithTank, open, pickDate } from './helpers';
 
 test('tasks: create, complete with undo, snooze, edit, delete', async ({ page }, info) => {
 	await newKeeperWithTank(page, `m7-${info.project.name}`);
@@ -154,7 +154,12 @@ test('done yesterday counts the next one from yesterday', async ({ page }, info)
 	await expect(page.getByRole('heading', { name: /Overdue · 1/ })).toBeVisible();
 
 	const row = page.locator('.row', { hasText: 'Clean glass' });
+	// #400: beside Mark done, not under Snooze
 	await row.getByRole('button', { name: 'Snooze', exact: true }).click();
+	await expect(page.getByRole('button', { name: /^Done yesterday/ })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Snooze' })).toBeHidden();
+	await row.getByRole('button', { name: 'Done on another day: Clean glass' }).click();
 	await page.getByRole('button', { name: /^Done yesterday/ }).click();
 	await expect(page.getByRole('status')).toContainText('✓ Clean glass done');
 	const href = await page.locator('a', { hasText: 'Clean glass' }).first().getAttribute('href');
@@ -188,7 +193,7 @@ test('a water change a day early completes its reminder, or Skip counts it', asy
 	await page.getByRole('button', { name: 'Save water change' }).click();
 	await expect(page.locator('.toast-region')).toContainText('✓ Water change logged');
 
-	// Skip's menu offers to count today's water change instead
+	// the menu beside Mark done offers to count today's water change instead
 	await open(page, '/tasks');
 	const wcHref = await page.locator('a', { hasText: 'Water change 25%' }).first().getAttribute('href');
 	await open(page, wcHref!);
@@ -197,7 +202,7 @@ test('a water change a day early completes its reminder, or Skip counts it', asy
 	await pickDate(page, 'nextDue', twoDaysAgo);
 	await page.getByRole('button', { name: 'Save' }).last().click();
 	await expect(page.getByRole('heading', { name: /Overdue · 1/ })).toBeVisible();
-	await page.locator('.row', { hasText: 'Water change 25%' }).getByRole('button', { name: 'Snooze', exact: true }).click();
+	await page.locator('.row', { hasText: 'Water change 25%' }).getByRole('button', { name: /^Done on another day/ }).click();
 	await page.getByRole('button', { name: /^Count the water change on/ }).click();
 	await expect(page.getByRole('status')).toContainText('✓ Water change 25% done');
 	await expect(page.getByRole('heading', { name: /Overdue/ })).toHaveCount(0);
@@ -254,6 +259,7 @@ test('a cadence for a while: more often until a date, then back', async ({ page 
 	await open(page, '/tasks');
 	const href = await page.locator('a', { hasText: 'Water change 25%' }).first().getAttribute('href');
 	await open(page, href!);
+	await moreOptions(page);
 	await page.getByText('More often until a date, then back to this').click();
 	await page.getByLabel('Every how many days for a while').fill('3');
 	await pickDate(page, 'tempUntil', new Date(Date.parse(today) + 14 * 86_400_000).toISOString().slice(0, 10));
@@ -265,6 +271,8 @@ test('a cadence for a while: more often until a date, then back', async ({ page 
 
 	// unticked: back to weekly now, and History says it ended early
 	await open(page, href!);
+	// set, so More options is open already
+	await expect(page.locator('details.more')).toHaveAttribute('open', '');
 	await page.getByText('More often until a date, then back to this').click();
 	await page.getByRole('button', { name: 'Save' }).last().click();
 	await expect(page.getByRole('status')).toContainText('✓ Task saved');
@@ -350,6 +358,7 @@ test('a task a day late within its grace is due, not overdue', async ({ page }, 
 
 	const href = await page.locator('a', { hasText: 'Clean filter' }).first().getAttribute('href');
 	await open(page, href!);
+	await moreOptions(page);
 	await page.getByLabel('Late is fine for').selectOption('1');
 	await page.getByRole('button', { name: 'Save' }).last().click();
 	await expect(page.getByRole('status')).toContainText('✓ Task saved');
@@ -397,6 +406,7 @@ test('a task that follows the water change, and one kept off its day', async ({ 
 	// a weekly task due today, kept off water-change day
 	await open(page, `/tasks/new?tank=${tankId}`);
 	await page.getByRole('textbox', { name: 'Task' }).fill('Clean filter');
+	await moreOptions(page);
 	await page.getByLabel('Not on water-change day').check();
 	await page.getByRole('button', { name: 'Save' }).last().click();
 	await expect(page.getByRole('status')).toContainText('✓ Clean filter added');
@@ -436,4 +446,22 @@ test('no edit pane until a task is picked', async ({ page }, info) => {
 	await expect(page.locator('.row.selected')).toHaveCount(1);
 	await pane.getByRole('link', { name: 'Close ✕' }).click();
 	await expect(pane).toHaveCount(0);
+});
+
+// #400: a new task shows the name, how often and when it's next due; the rest is under More options
+test('the task form folds its other choices under More options', async ({ page }, info) => {
+	await newKeeperWithTank(page, `more-opts-${info.project.name}`);
+	await open(page, '/tasks/new');
+	await page.getByRole('textbox', { name: 'Task' }).fill('Rinse sponge');
+	await expect(page.getByLabel('Late is fine for')).toBeHidden();
+	await expect(page.getByLabel('Not on water-change day')).toBeHidden();
+	await moreOptions(page);
+	await page.getByLabel('Late is fine for').selectOption('2');
+	await page.getByRole('button', { name: 'Save' }).last().click();
+	await expect(page.getByRole('status')).toContainText('✓ Rinse sponge added');
+	const href = await page.locator('a', { hasText: 'Rinse sponge' }).first().getAttribute('href');
+	await open(page, href!);
+	// one of them set: open, with it showing
+	await expect(page.locator('details.more')).toHaveAttribute('open', '');
+	await expect(page.getByLabel('Late is fine for')).toHaveValue('2');
 });

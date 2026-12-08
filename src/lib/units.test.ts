@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	fahrenheit,
+	guessUnitSystem,
 	cToF,
 	dghToPpm,
 	dropsAsPpm,
@@ -149,5 +151,31 @@ describe('dropsAsPpm (hardness typed in ppm that looks like drops)', () => {
 	});
 	it('leaves what looks like ppm alone', () => {
 		for (const v of [null, 0, 0.5, 7.3, 54, 143, 161, 400]) expect(dropsAsPpm(v), String(v)).toBeNull();
+	});
+});
+
+// #396: temperature chosen on its own, and the units a device suggests
+describe('temperature on its own', () => {
+	it('follows the unit system until chosen', () => {
+		expect(fahrenheit({ unitSystem: 'imperial', hardnessUnit: 'dgh' })).toBe(true);
+		expect(fahrenheit({ unitSystem: 'metric', hardnessUnit: 'dgh', tempUnit: null })).toBe(false);
+	});
+	it('gallons with °C, and litres with °F', () => {
+		const galC = { unitSystem: 'imperial', hardnessUnit: 'dgh', tempUnit: 'c' } as const;
+		expect(unitLabel('volume', galC)).toBe('gal');
+		expect(unitLabel('temp', galC)).toBe('°C');
+		expect(toDisplay(25, 'temp', galC)).toBe(25);
+		const litreF = { unitSystem: 'metric', hardnessUnit: 'dgh', tempUnit: 'f' } as const;
+		expect(unitLabel('volume', litreF)).toBe('L');
+		expect(toDisplay(25, 'temp', litreF)).toBe(77);
+		expect(toStored(77, 'temp', litreF)).toBeCloseTo(25);
+	});
+	it('guesses gal or L from the language', () => {
+		expect(guessUnitSystem('en-US')).toBe('imperial');
+		expect(guessUnitSystem('en')).toBe('imperial');
+		expect(guessUnitSystem('en-GB')).toBe('metric');
+		expect(guessUnitSystem('de-DE')).toBe('metric');
+		expect(guessUnitSystem('fr')).toBe('metric');
+		expect(guessUnitSystem(undefined)).toBe('imperial');
 	});
 });

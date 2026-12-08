@@ -3,7 +3,7 @@
 // cautious list of well-known conflicts between species (compatibility.json,
 // Waterline's own). Pure, so pages, the summary and the assistant share it.
 import rules from './compatibility.json';
-import { formatNumber, toDisplay, unitLabel, type UnitPrefs } from './units';
+import { fahrenheit, formatNumber, toDisplay, unitLabel, type UnitPrefs } from './units';
 
 /** One species' care data, as the server keeps it (stored metric: °C, dGH, cm). */
 export interface Care {
@@ -55,7 +55,7 @@ const rangeText = (r: [number, number], q: 'temp' | 'hardness' | 'none', prefs: 
 /** "20–26 °C · pH 5–7 · GH 1–2 dGH · up to 2.5 cm · in a group", in the keeper's units. */
 export function careLine(care: Care, prefs: UnitPrefs): string {
 	const parts: string[] = [];
-	if (care.temp) parts.push(rangeText(care.temp, 'temp', prefs, prefs.unitSystem === 'imperial' ? 0 : 1));
+	if (care.temp) parts.push(rangeText(care.temp, 'temp', prefs, fahrenheit(prefs) ? 0 : 1));
 	if (care.ph) parts.push(`pH ${rangeText(care.ph, 'none', prefs, 1)}`);
 	if (care.gh) parts.push(`GH ${rangeText(care.gh, 'hardness', prefs, 0)}`);
 	if (care.length) parts.push(`up to ${formatNumber(toDisplay(care.length, 'length', prefs), care.length < 10 ? 1 : 0)} ${unitLabel('length', prefs)}`);
@@ -89,7 +89,7 @@ export function targetWarnings(name: string, care: Care, targets: TankTargets, p
 			out.push(`▲ Your tank's ${label} target (${target}) is outside the ${name}'s range (${rangeText(r, q, prefs, decimals)})`);
 		}
 	};
-	check('temperature', targets.temp, care.temp, 'temp', prefs.unitSystem === 'imperial' ? 0 : 1);
+	check('temperature', targets.temp, care.temp, 'temp', fahrenheit(prefs) ? 0 : 1);
 	check('pH', targets.ph, care.ph, 'none', 1);
 	check('GH', targets.gh, care.gh, 'hardness', 0);
 	return out;

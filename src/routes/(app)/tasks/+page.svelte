@@ -68,14 +68,28 @@
 
 	let snoozing = $state<T | null>(null);
 	let snoozeOpen = $state(false);
+	// Snooze ▾, or the ▾ beside Mark done: done on another day (#400)
+	let sheetMode = $state<'snooze' | 'done'>('snooze');
 	// where the Snooze ▾ button is, so the desktop menu hangs under it
 	let snoozeAnchor = $state<DOMRect | null>(null);
 	function snooze(e: Event, t: T) {
 		e.preventDefault();
 		snoozing = t;
 		snoozeAnchor = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		sheetMode = 'snooze';
 		snoozeOpen = true;
 	}
+	function doneOn(e: Event, t: T) {
+		snoozing = t;
+		snoozeAnchor = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		sheetMode = 'done';
+		snoozeOpen = true;
+	}
+	// the ▾ beside Mark done needs scripts to open its menu: drawn once they run
+	let hydrated = $state(false);
+	$effect(() => {
+		hydrated = true;
+	});
 
 	const longDue = (d: string) => fmtWeekday(d);
 	// "✕ Overdue 1 day", "▲ Due today", "▲ Sat, Sep 27", "Fri, Oct 3"
@@ -199,6 +213,17 @@
 											>
 										{/if}
 									</form>
+									{#if hydrated && t.kind !== 'review'}
+										<!-- done on another day, or count what's logged (#400) -->
+										<button
+											type="button"
+											class="btn more-done"
+											class:btn-primary={s.key === 'overdue' || d.days <= 0}
+											aria-label="Done on another day: {t.name}"
+											aria-expanded={snoozeOpen && sheetMode === 'done' && snoozing?.id === t.id}
+											onclick={(e) => doneOn(e, t)}><span aria-hidden="true">▾</span></button
+										>
+									{/if}
 								</div>
 								{/if}
 							</div>
@@ -287,7 +312,7 @@
 	{/if}
 </div>
 
-<SnoozeSheet bind:open={snoozeOpen} task={snoozing} tankName={snoozing ? tankNames[snoozing.tankId] : ''} today={data.today} anchor={snoozeAnchor} />
+<SnoozeSheet bind:open={snoozeOpen} mode={sheetMode} task={snoozing} tankName={snoozing ? tankNames[snoozing.tankId] : ''} today={data.today} anchor={snoozeAnchor} />
 
 <style>
 	.page {
@@ -472,6 +497,17 @@
 	.mark {
 		min-height: 40px;
 		padding: 0 14px;
+	}
+	/* Mark done ▾: the menu's half of a split button */
+	.acts:has(.more-done) .mark {
+		border-right-width: 0;
+	}
+	.more-done {
+		min-height: 40px;
+		min-width: 36px;
+		padding: 0;
+		margin-left: -6px;
+		border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent);
 	}
 	.row.plan {
 		display: flex;

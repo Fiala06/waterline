@@ -23,6 +23,8 @@ export const users = sqliteTable('users', {
 	isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
 	unitSystem: text('unit_system', { enum: ['imperial', 'metric'] }).notNull().default('imperial'),
 	hardnessUnit: text('hardness_unit', { enum: ['dgh', 'ppm'] }).notNull().default('dgh'),
+	// temperature on its own (#396): null follows the unit system (°F with gallons)
+	tempUnit: text('temp_unit', { enum: ['f', 'c'] }),
 	timeZone: text('time_zone').notNull().default('UTC'),
 	theme: text('theme', { enum: ['system', 'dark', 'light'] }).notNull().default('system'),
 	// alert keys marked read, so the bell agrees on every device

@@ -9,7 +9,7 @@ test("Tasks, More and the Tanks list keep to the tank you're on", async ({ page 
 	await open(page, '/tanks/new');
 	await page.getByLabel('Tank name').fill('Shrimp 10');
 	await page.locator('label', { hasText: 'Freshwater' }).click();
-	await page.getByLabel('Volume').fill('10');
+	await page.getByLabel('Volume', { exact: true }).fill('10');
 	await page.getByRole('button', { name: 'Create tank' }).click();
 	await expect(page.getByRole('status')).toContainText('✓ Tank created');
 	const second = new URL(page.url()).searchParams.get('tank')!;

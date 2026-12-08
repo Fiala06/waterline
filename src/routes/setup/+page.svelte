@@ -6,6 +6,7 @@
 	import { onMount } from 'svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import { refusal } from '$lib/forms';
+	import { guessUnitSystem } from '$lib/units';
 	let { data, form } = $props();
 	const refused = $derived(refusal(form, 'profile'));
 
@@ -16,6 +17,8 @@
 
 	onMount(() => {
 		if (data.timeZoneSet) return;
+		// gal or L from the device's language (#396), as the time zone is
+		unitSystem = guessUnitSystem(navigator.language);
 		const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 		if (tz) {
 			timeZone = tz;

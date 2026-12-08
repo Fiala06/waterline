@@ -95,7 +95,7 @@ test('the admin sets up sign-in and the server in the app', async ({ page }) => 
 	await page.getByRole('button', { name: 'Local admin login' }).click();
 	await page.getByRole('button', { name: 'Continue to first tank' }).click();
 	await page.getByLabel('Tank name').fill('Riverbed 40');
-	await page.getByLabel('Volume').fill('40');
+	await page.getByLabel('Volume', { exact: true }).fill('40');
 	await page.getByRole('button', { name: 'Create tank' }).click();
 	await expect(page.getByRole('heading', { name: 'No readings yet' })).toBeVisible();
 

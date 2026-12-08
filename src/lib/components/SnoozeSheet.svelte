@@ -2,9 +2,10 @@
 	// Snooze (README → Screens §10): Later today, Tomorrow, In 2 days, This weekend,
 	// Next week, each with its date, and Pick a date. A 260px menu under the
 	// Snooze ▾ button on desktop, a bottom sheet on phones. Moves only this
-	// occurrence; the schedule after it stays the same. Below Skip this one,
-	// Done already (#162): done yesterday or on a day picked, so the next one
-	// counts from the day it was done.
+	// occurrence; the schedule after it stays the same, and Skip this one.
+	// The same sheet as the ▾ beside Mark done (#400, mode 'done'): done
+	// yesterday or on a day picked (#162), so the next one counts from the day it
+	// was done, or Count the entry already logged (#163).
 	import { enhance } from '$lib/enhance';
 	import { page } from '$app/state';
 	import DateField from './DateField.svelte';
@@ -13,12 +14,15 @@
 
 	let {
 		open = $bindable(false),
+		mode = 'snooze',
 		task,
 		tankName,
 		today,
 		anchor = null
 	}: {
 		open?: boolean;
+		/** Snooze ▾, or the ▾ beside Mark done (#400) */
+		mode?: 'snooze' | 'done';
 		/** the schedule fields let Skip this one say when the next one is (#71) */
 		task: {
 			id: string;
@@ -91,7 +95,7 @@
 	class="snooze"
 	class:anchored={!!anchor}
 	style={menuStyle}
-	aria-label="Snooze"
+	aria-label={mode === 'done' ? 'Done on another day' : 'Snooze'}
 	onclose={close}
 	onclick={(e) => {
 		if (e.target === dialog) open = false;
@@ -102,61 +106,10 @@
 			<div class="handle" aria-hidden="true"></div>
 			<div class="head">
 				<span class="kicker">{task.name} · {tankName}</span>
-				<h2>{task.due > today ? 'Move to' : 'Snooze until'}</h2>
+				<h2>{mode === 'done' ? 'Done when?' : task.due > today ? 'Move to' : 'Snooze until'}</h2>
 			</div>
-			<div class="opts">
-				{#if task.due > today}
-					<!-- not due yet: bring this one forward to today (#165); the schedule after it stays -->
-					<form method="POST" action="/tasks?/snooze" use:enhance={submitting}>
-						<input type="hidden" name="taskId" value={task.id} />
-						<input type="hidden" name="until" value={today} />
-						<input type="hidden" name="from" value={from} />
-						<button class="opt"><span>Do it today</span><span class="date">{longDate(today)}</span></button>
-					</form>
-				{/if}
-				{#each options as o (o.label)}
-					<form method="POST" action="/tasks?/snooze" use:enhance={submitting}>
-						<input type="hidden" name="taskId" value={task.id} />
-						<input type="hidden" name="until" value={o.date} />
-						<input type="hidden" name="from" value={from} />
-						<button class="opt"><span>{o.label}</span><span class="date">{longDate(o.date)}</span></button>
-					</form>
-				{/each}
-				{#if picking}
-					<form method="POST" action="/tasks?/snooze" class="pick" use:enhance={submitting}>
-						<input type="hidden" name="taskId" value={task.id} />
-						<input type="hidden" name="from" value={from} />
-						<div class="pick-date-field">
-							<DateField name="until" bind:value={custom} min={minDate} required label="Snooze until" format="weekday" {today} />
-						</div>
-						<button class="btn btn-primary">Snooze</button>
-					</form>
-				{:else}
-					<button type="button" class="opt pick-date" onclick={() => (picking = true)}><span>Pick a date…</span><span aria-hidden="true">›</span></button>
-				{/if}
-			</div>
-			{#if task.countable}
-				<form method="POST" action="/tasks?/count" class="skip" use:enhance={submitting}>
-					<input type="hidden" name="taskId" value={task.id} />
-					<input type="hidden" name="entryId" value={task.countable.id} />
-					<input type="hidden" name="from" value={from} />
-					<button class="opt skip-btn"
-						><span>Count the {task.countable.kind === 'test' ? 'water test' : 'water change'} on {fmtDate(task.countable.date)}</span><span class="sub"
-							>Already in History · done that day</span
-						></button
-					>
-				</form>
-			{/if}
-			{#if skipDate}
-				<form method="POST" action="/tasks?/skip" class="skip" class:after={!!task.countable} use:enhance={submitting}>
-					<input type="hidden" name="taskId" value={task.id} />
-					<input type="hidden" name="from" value={from} />
-					<button class="opt skip-btn"><span>Skip this one</span><span class="sub">Next one {longDate(skipDate)}</span></button>
-				</form>
-			{/if}
-			{#if task.kind !== 'review'}
-				<div class="done-on">
-					<span class="sub-head">Done already?</span>
+			{#if mode === 'done'}
+				<div class="opts">
 					<form method="POST" action="/tasks?/done" use:enhance={submitting}>
 						<input type="hidden" name="taskId" value={task.id} />
 						<input type="hidden" name="doneOn" value={yesterday} />
@@ -176,12 +129,64 @@
 						<button type="button" class="opt pick-date" onclick={() => (pickingDone = true)}><span>Done on a day…</span><span aria-hidden="true">›</span></button>
 					{/if}
 				</div>
+				{#if task.countable}
+					<form method="POST" action="/tasks?/count" class="skip" use:enhance={submitting}>
+						<input type="hidden" name="taskId" value={task.id} />
+						<input type="hidden" name="entryId" value={task.countable.id} />
+						<input type="hidden" name="from" value={from} />
+						<button class="opt skip-btn"
+							><span>Count the {task.countable.kind === 'test' ? 'water test' : 'water change'} on {fmtDate(task.countable.date)}</span><span class="sub"
+								>Already in History · done that day</span
+							></button
+						>
+					</form>
+				{/if}
+				<p class="note">The next one counts from the day it was done.</p>
+			{:else}
+				<div class="opts">
+					{#if task.due > today}
+						<!-- not due yet: bring this one forward to today (#165); the schedule after it stays -->
+						<form method="POST" action="/tasks?/snooze" use:enhance={submitting}>
+							<input type="hidden" name="taskId" value={task.id} />
+							<input type="hidden" name="until" value={today} />
+							<input type="hidden" name="from" value={from} />
+							<button class="opt"><span>Do it today</span><span class="date">{longDate(today)}</span></button>
+						</form>
+					{/if}
+					{#each options as o (o.label)}
+						<form method="POST" action="/tasks?/snooze" use:enhance={submitting}>
+							<input type="hidden" name="taskId" value={task.id} />
+							<input type="hidden" name="until" value={o.date} />
+							<input type="hidden" name="from" value={from} />
+							<button class="opt"><span>{o.label}</span><span class="date">{longDate(o.date)}</span></button>
+						</form>
+					{/each}
+					{#if picking}
+						<form method="POST" action="/tasks?/snooze" class="pick" use:enhance={submitting}>
+							<input type="hidden" name="taskId" value={task.id} />
+							<input type="hidden" name="from" value={from} />
+							<div class="pick-date-field">
+								<DateField name="until" bind:value={custom} min={minDate} required label="Snooze until" format="weekday" {today} />
+							</div>
+							<button class="btn btn-primary">Snooze</button>
+						</form>
+				{:else}
+						<button type="button" class="opt pick-date" onclick={() => (picking = true)}><span>Pick a date…</span><span aria-hidden="true">›</span></button>
+					{/if}
+				</div>
+				{#if skipDate}
+					<form method="POST" action="/tasks?/skip" class="skip" use:enhance={submitting}>
+						<input type="hidden" name="taskId" value={task.id} />
+						<input type="hidden" name="from" value={from} />
+						<button class="opt skip-btn"><span>Skip this one</span><span class="sub">Next one {longDate(skipDate)}</span></button>
+					</form>
+				{/if}
+				{#if task.tankId}
+					<!-- a blackout, a trip, a dose held back (#172): not due and not notified until a day -->
+					<a class="opt pause-link" href="/tanks/{task.tankId}/pause?task={task.id}&from={encodeURIComponent(from)}"><span>Pause until…</span><span aria-hidden="true">›</span></a>
+				{/if}
+				<p class="note">Snoozing moves only this occurrence. The schedule after it stays the same.</p>
 			{/if}
-			{#if task.tankId}
-				<!-- a blackout, a trip, a dose held back (#172): not due and not notified until a day -->
-				<a class="opt pause-link" href="/tanks/{task.tankId}/pause?task={task.id}&from={encodeURIComponent(from)}"><span>Pause until…</span><span aria-hidden="true">›</span></a>
-			{/if}
-			<p class="note">Snoozing moves only this occurrence. The schedule after it stays the same.</p>
 			<button type="button" class="btn cancel" onclick={close}>Cancel</button>
 		</div>
 	{/if}
@@ -295,9 +300,6 @@
 	.skip {
 		border-top: 2px solid var(--divider);
 	}
-	.skip.after {
-		border-top: none;
-	}
 	.skip-btn {
 		flex-direction: column;
 		align-items: flex-start;
@@ -308,20 +310,6 @@
 	.skip-btn .sub {
 		font-size: 13px;
 		font-weight: 400;
-		color: var(--text-muted);
-	}
-	/* below a divider too: it was done, on another day */
-	.done-on {
-		display: flex;
-		flex-direction: column;
-		border-top: 2px solid var(--divider);
-		padding-top: 8px;
-	}
-	.sub-head {
-		font-size: 11px;
-		font-weight: 800;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 	.note {

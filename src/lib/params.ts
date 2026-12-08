@@ -2,6 +2,7 @@ import { paramStatus, rangeText, type Range, type Status } from './status';
 import {
 	formatNumber,
 	fToC,
+	fahrenheit,
 	ppmToDgh,
 	toDisplay,
 	toStored,
@@ -41,7 +42,7 @@ export function paramUnit(p: ParamLike, prefs: UnitPrefs): string {
 export function paramDecimals(p: ParamLike, prefs: UnitPrefs): number {
 	const q = quantityOf(p.key);
 	if (q === 'hardness') return prefs.hardnessUnit === 'ppm' ? 0 : Math.max(1, p.decimals);
-	if (q === 'temp') return prefs.unitSystem === 'imperial' ? 0 : 1;
+	if (q === 'temp') return fahrenheit(prefs) ? 0 : 1;
 	return p.decimals;
 }
 
@@ -135,7 +136,7 @@ export function trackedByDefault(key: string, type: TankType, growingStyle?: Gro
  */
 export function defaultParameters(prefs: UnitPrefs, type: TankType = 'freshwater', growingStyle?: GrowingStyle | null, shrimp = false) {
 	shrimp = shrimp && shrimpTypes.includes(type);
-	const imperial = prefs.unitSystem === 'imperial';
+	const imperial = fahrenheit(prefs);
 	const ppm = prefs.hardnessUnit === 'ppm';
 	const hard = (dgh: [number, number], ppmRange: [number, number]) =>
 		ppm ? ppmRange.map(ppmToDgh) : dgh;

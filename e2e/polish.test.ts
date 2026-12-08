@@ -135,7 +135,7 @@ test('the command palette lists two tanks of the same name, each on its own row'
 	await open(page, '/tanks/new');
 	await page.getByLabel('Tank name').fill('Riverbed 40');
 	await page.locator('label', { hasText: 'Freshwater' }).click();
-	await page.getByLabel('Volume').fill('20');
+	await page.getByLabel('Volume', { exact: true }).fill('20');
 	await page.getByRole('button', { name: 'Create tank' }).click();
 	await expect(page).toHaveURL(/\?tank=/);
 	await page.keyboard.press('Control+k');
