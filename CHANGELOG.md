@@ -11,6 +11,7 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **Charts are wider on phones.** The plot now runs to the edge of the screen instead of leaving a column for the High, Target and Low labels, which the key under the chart already explains: [Charts](/charts).
 - **Settings is sorted by what things are.** Units is now Units & region (it holds currency and time zone too), Appearance comes before the long Notifications list, favorites and test kits are under Logging, Delete account and Server settings are under Account, and send time, one push per tank and quiet hours fold under Advanced: [Settings](/settings).
 - **What needs doing comes first on phones.** On a new or cycling tank, Needs attention and Due are now at the top of the Overview, with the Cycling charts and Getting started under them instead of above: [Overview](/).
 

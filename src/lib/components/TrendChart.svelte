@@ -125,7 +125,8 @@
 	const LEFT = $derived((title ? 18 : 4) + Math.max(1, ...ticks.map((t) => tickText(t).length)) * 7 + 8);
 	// a full chart names its zones in a gutter on the right (#74); when comparing,
 	// the first compared parameter's axis takes that side instead (the band and the legend still say the target)
-	const zoned = $derived(full && (band.min != null || band.max != null) && !compare.length);
+	// phones give that width to the plot (#395, the phone design): the legend says Target and Out of range
+	const zoned = $derived(full && width >= 480 && (band.min != null || band.max != null) && !compare.length);
 	// each compared parameter's own scale, so a pH line and a nitrate line share the plot
 	const scales = $derived(
 		compare.map((c) => {
@@ -135,7 +136,7 @@
 	);
 	const axis2 = $derived(full && scales.length ? scales[0] : null);
 	const axis2Title = $derived(axis2 ? (axis2.unit ? `${axis2.name} (${axis2.unit})` : axis2.name) : '');
-	const RIGHT = $derived(axis2 ? Math.max(1, ...axis2.ticks.map((t) => String(t).length)) * 7 + 8 + (axis2Title.length * 6.5 <= plotH ? 18 : 6) : zoned ? (width < 480 ? 74 : 92) : 10);
+	const RIGHT = $derived(axis2 ? Math.max(1, ...axis2.ticks.map((t) => String(t).length)) * 7 + 8 + (axis2Title.length * 6.5 <= plotH ? 18 : 6) : zoned ? 92 : 10);
 	// the lowest value sits a little above the axis, so a run of zeros isn't hidden under it
 	const LIFT = 8;
 
