@@ -22,7 +22,7 @@
 <div class="wrap">
 	<div class="top">
 		<!-- on desktop the header has "Tanks › {tank} › Review tank setup" -->
-		<a class="back hide-desk" href="/tanks/{data.tank.id}">‹ {data.tank.name}</a>
+		<a class="back hide-desk" href="/tasks">‹ Tasks</a>
 		<h1 class="hide-desk">Review tank setup</h1>
 		<div class="ask">
 			<div class="ask-text">

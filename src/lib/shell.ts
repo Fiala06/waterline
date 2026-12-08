@@ -59,7 +59,7 @@ const PAGES: Record<string, Flags> = {
 
 /** A tank's pages, by the path under /tanks/[id]: their fixed titles. */
 const TANK_TITLES: Record<string, string> = {
-	'(tabs)': 'Notes & routines',
+	'(tabs)': 'Notes',
 	'equipment/new': 'Add equipment',
 	'equipment/scan': 'Scan a barcode',
 	'equipment/[eid]': 'Edit equipment',
@@ -100,7 +100,6 @@ const TANK_TABS: Record<string, TabKey> = {
 	settings: 'setup',
 	targets: 'setup',
 	public: 'setup',
-	review: 'setup',
 	suggestions: 'setup',
 	remind: 'setup',
 	import: 'setup',
@@ -115,7 +114,7 @@ export function routeInfo(routeId: string | null | undefined): RouteInfo {
 	const id = routeId ?? '';
 	if (id === TANK || id.startsWith(`${TANK}/`)) {
 		const rest = id.slice(TANK.length + 1);
-		// the tab pages: /tanks/[id]/(tabs)/livestock…, and Notes & routines at /tanks/[id]
+		// the tab pages: /tanks/[id]/(tabs)/livestock…, and Notes at /tanks/[id]
 		const tabbed = rest.startsWith('(tabs)');
 		const under = tabbed ? rest.slice('(tabs)'.length + 1) : rest;
 		const own = tabbed && under !== '' && !under.includes('/');
@@ -173,7 +172,7 @@ export function pageHeader(routeId: string | null | undefined, c: HeaderContext)
 		const kind = importKindOf(c.params.list ?? '');
 		return { title: kind ? IMPORTS[kind].title : 'Import' };
 	}
-	if (id === '/(app)/timeline') return { title: 'Timeline', kicker: 'Photos in date order, with the readings and stock of each moment' };
+	if (id === '/(app)/timeline') return { title: 'Photo timeline', kicker: 'Photos in date order, with the readings and stock of each moment' };
 	if (id === '/(app)/calculators') return { title: 'Calculators', kicker: c.tankName ? `For ${c.tankName}` : 'Volume, water change, dosing, heater, substrate, CO₂' };
 	if (id === '/(app)/tasks') return { title: 'Tasks', kicker: c.overdue ? `${c.overdue} overdue` : 'Every tank', actions: [{ label: '+ New task', href: c.newTaskHref }] };
 	if (id === '/(app)/alerts') return { title: 'Alerts', kicker: c.alerts };
@@ -190,9 +189,9 @@ export function pageHeader(routeId: string | null | undefined, c: HeaderContext)
 // ── Tank setup's menu: the desktop's side nav, and the list on the phone's Tank setup page ──
 
 export interface SetupItem {
-	key: 'details' | 'targets' | 'public' | 'sharing' | 'remind' | 'notes' | 'review' | 'suggestions' | 'source';
+	key: 'details' | 'targets' | 'public' | 'sharing' | 'notes' | 'suggestions' | 'source';
 	label: string;
-	/** under /tanks/<id>: '' for Notes & routines at /tanks/<id> itself */
+	/** under /tanks/<id>: '' for Notes at /tanks/<id> itself */
 	path: string;
 	/** the route it is, to mark it as the page on screen */
 	route: string;
@@ -205,9 +204,8 @@ export const SETUP_NAV: readonly SetupItem[] = [
 	{ key: 'source', label: 'Source water', path: 'source-water', route: `${TANK}/source-water` },
 	{ key: 'public', label: 'Public page', path: 'public', route: `${TANK}/public` },
 	{ key: 'sharing', label: 'Sharing', path: 'sharing', route: `${TANK}/sharing` },
-	{ key: 'remind', label: 'Remind me', path: 'remind', route: `${TANK}/remind` },
-	{ key: 'notes', label: 'Notes & routines', path: '', route: `${TANK}/(tabs)` },
-	{ key: 'review', label: 'Setup review', path: 'review', route: `${TANK}/review` },
+	// the settings only (#398): Remind me is on Notes, the setup review on Tasks
+	{ key: 'notes', label: 'Notes', path: '', route: `${TANK}/(tabs)` },
 	{ key: 'suggestions', label: 'Suggested steps', path: 'suggestions', route: `${TANK}/suggestions` }
 ];
 

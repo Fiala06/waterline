@@ -49,7 +49,7 @@ export function checklistSteps(f: ChecklistFacts): ChecklistStep[] {
 			title: 'Log the first water test',
 			detail: f.cycling
 				? 'Ammonia, nitrite and nitrate every few days while it cycles: that is how you see the cycle move. Set Test every to 3 days for them.'
-				: 'Every field is optional; the dashboard shows each reading against its target.',
+				: 'Every field is optional; Overview shows each reading against its target.',
 			href: `/entries/test/new?tank=${f.tankId}`,
 			done: f.tests > 0
 		},

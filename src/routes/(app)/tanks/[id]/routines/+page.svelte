@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TasksNav from '$lib/components/TasksNav.svelte';
 	// Maintenance routines (#92): each a named sequence of log steps, built a
 	// step at a time (or from a Quick log favorite), with ↑ ↓ and Remove, and
 	// Run to walk through it. Works without scripts: Add a step is a link.
@@ -33,10 +34,11 @@
 
 <div class="page sub-page">
 	<div class="phead hide-desk">
-		<a class="back sub-back" href="/tanks/{data.tank.id}">‹ {data.tank.name}</a>
+		<a class="back sub-back" href="/tasks">‹ Tasks</a>
 		<h1 class="title">Maintenance routines</h1>
 	</div>
-	<p class="lede">A routine is your usual sequence, like Sunday maintenance: a water change, a dose, a trim, a test. Running one walks you through the steps; each one you log is an ordinary entry in History, and any step can be skipped.</p>
+	<TasksNav tankId={data.tank.id} current="routines" />
+	<p class="lede">A maintenance routine is your usual sequence, like Sunday maintenance: a water change, a dose, a trim, a test. Running one walks you through the steps; each one you log is an ordinary entry in History, and any step can be skipped.</p>
 
 	{#if data.routines.length}
 		{#each data.routines as r (r.id)}

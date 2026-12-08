@@ -96,7 +96,7 @@ export const actions: Actions = {
 	// the getting-started checklist, back on the dashboard (#82)
 	showChecklist: async ({ locals, params, cookies }) => {
 		setChecklist(locals.user!.id, params.id, 'shown');
-		setFlash(cookies, '✓ The checklist is back on the dashboard');
+		setFlash(cookies, '✓ The checklist is back on Overview');
 		redirect(303, `/?tank=${params.id}`);
 	},
 	save: async ({ request, locals, params, cookies }) => {

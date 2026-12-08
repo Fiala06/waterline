@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TasksNav from '$lib/components/TasksNav.svelte';
 	// Pause tasks (#172): the tank's tasks to hold back, and until when.
 	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
@@ -35,6 +36,7 @@
 		}}
 	>
 		<input type="hidden" name="from" value={data.from} />
+		<TasksNav tankId={data.tank.id} current="pause" />
 		{#if r.message}<p class="banner banner-bad" role="alert">✕ {r.message}</p>{/if}
 		{#if data.tasks.length}
 			<fieldset class="field">

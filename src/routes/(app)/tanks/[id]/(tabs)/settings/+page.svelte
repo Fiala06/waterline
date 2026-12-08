@@ -244,7 +244,7 @@
 		<!-- a new tank: ammonia and nitrite are stages of the cycle, not failures, until it's running -->
 		<label class="check-row cycling">
 			<input type="checkbox" name="cycling" defaultChecked={data.tank.cycling} />
-			<span><b>This tank is still cycling</b><span class="hint">Ammonia and nitrite above target show as ▲ Cycling while no livestock are in it, and the dashboard follows the cycle.</span></span>
+			<span><b>This tank is still cycling</b><span class="hint">Ammonia and nitrite above target show as ▲ Cycling while no livestock are in it, and Overview follows the cycle.</span></span>
 		</label>
 
 		<div class="foot">
@@ -284,8 +284,8 @@
 {#if !data.tank.archived}
 	<form class="start-again" method="POST" action="?/showChecklist" use:enhance>
 		<div class="section-head"><h2>Getting started</h2></div>
-		<p class="hint">The checklist for a new tank: first test, livestock, plants, lights, a photo. It leaves the dashboard once hidden or once the tank has settled in.</p>
-		<button class="btn">Show it on the dashboard</button>
+		<p class="hint">The checklist for a new tank: first test, livestock, plants, lights, a photo. It leaves Overview once hidden or once the tank has settled in.</p>
+		<button class="btn">Show it on Overview</button>
 	</form>
 {/if}
 

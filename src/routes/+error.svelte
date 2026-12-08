@@ -55,7 +55,7 @@
 		{#if isPublic}
 			<a class="btn btn-primary" href="/">Go to Waterline</a>
 		{:else}
-			<a class="btn btn-primary" href="/">Back to dashboard</a>
+			<a class="btn btn-primary" href="/">Back to Overview</a>
 			<button type="button" class="btn" onclick={() => history.back()}>Go back</button>
 		{/if}
 	</div>

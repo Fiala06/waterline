@@ -34,7 +34,7 @@
 			{#each details.specs as [k, v] (k)}<div class="spec"><dt>{k}</dt><dd>{v}</dd></div>{/each}
 		</dl>
 	{:else}
-		<EmptyState compact icon="tank" title="None added yet" text="Add the tank model, size, glass, substrate and light hours in Settings." href={editHref} label="Add specs" />
+		<EmptyState compact icon="tank" title="None added yet" text="Add the tank model, size, glass, substrate and light hours in Tank setup." href={editHref} label="Add specs" />
 	{/if}
 </section>
 <section aria-labelledby="notes-h">
@@ -78,7 +78,7 @@
 					<form method="POST" action="/tasks?/done" use:enhance>
 						<input type="hidden" name="taskId" value={r.id} />
 						<input type="hidden" name="from" value={from} />
-						<button class="btn" class:btn-primary={r.now} aria-label="Mark {r.name} done">Done</button>
+						<button class="btn" class:btn-primary={r.now} aria-label="Mark {r.name} done">Mark done</button>
 					</form>
 				</li>
 			{/each}

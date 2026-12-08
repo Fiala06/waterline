@@ -32,7 +32,7 @@
 	{#if delivery.held}
 		<p class="line">{delivery.held}</p>
 	{:else if delivery.ownerOnly}
-		<p class="line">– In Waterline only: the tank's owner gets this tank's reminders by email and push, not you. It shows under Tasks and on the dashboard.</p>
+		<p class="line">– In Waterline only: the tank's owner gets this tank's reminders by email and push, not you. It shows under Tasks and on Overview.</p>
 	{:else}
 		{#if delivery.day}<p class="next">Next reminder <b>{delivery.day}</b></p>{/if}
 		<ul class="channels">
@@ -42,7 +42,7 @@
 			{#if device}<li class="device"><span>{device}</span>{#if !here}{" "}<a href="/settings#push">Push settings ›</a>{/if}</li>{/if}
 		</ul>
 		{#if delivery.inAppOnly}
-			<p class="line">In Waterline only: it shows under Tasks and on the dashboard on its day. Email and push are optional.</p>
+			<p class="line">In Waterline only: it shows under Tasks and on Overview on its day. Email and push are optional.</p>
 		{/if}
 	{/if}
 	{#if delivery.lastSent}<p class="sent">{delivery.lastSent}</p>{/if}

@@ -13,6 +13,8 @@
 	let { data, tankScoped, unread, pickTank }: { data: LayoutData; tankScoped: boolean; unread: number; pickTank: (id: string) => void } = $props();
 
 	const path = $derived(page.url.pathname);
+	// a tank's routines, plans and pausing are tabs of Tasks (#398)
+	const onTasks = $derived(path.startsWith('/tasks') || /^\/tanks\/[^/]+\/(routines|plans|pause)(\/|$)/.test(path));
 	const current = $derived(data.tanks.find((t) => t.id === data.currentTankId));
 	const footerLine = $derived(data.app.update ? `↑ Update to ${data.app.update.version}` : `Waterline v${data.app.version}`);
 
@@ -124,7 +126,7 @@
 				<span class="ic"><Icon name="bell" />{#if unread}<span class="badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>{/if}</span>
 				<span class="lbl">Alerts</span>{#if unread}<span class="sr-only">{unread} unread</span>{/if}
 			</a>
-			<a href="/tasks" class="link" class:active={path.startsWith('/tasks')} aria-current={path.startsWith('/tasks') ? 'page' : undefined} title="Tasks">
+			<a href="/tasks" class="link" class:active={onTasks} aria-current={onTasks ? 'page' : undefined} title="Tasks">
 				<span class="ic"><Icon name="tasks" /></span>
 				<span class="lbl">Tasks</span>
 				{#if data.overdueCount}<span class="tag tag-accent lbl">{data.overdueCount} overdue</span>{/if}

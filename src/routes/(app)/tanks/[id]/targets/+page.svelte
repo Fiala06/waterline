@@ -27,13 +27,13 @@
 <div class="wrap">
 	<div class="top">
 		<!-- on desktop the header has "Tanks › {tank} › Parameters & targets" -->
-		<a class="back hide-desk" href={data.returnTo ?? `/tanks/${data.tank.id}`}>‹ {data.returnTo ? 'Back to the water test' : data.tank.name}</a>
+		<a class="back hide-desk" href={data.returnTo ?? `/tanks/${data.tank.id}/settings`}>‹ {data.returnTo ? 'Back to the water test' : 'Tank setup'}</a>
 		<h1 class="hide-desk">Parameters &amp; targets</h1>
 		<div class="muted hide-desk">{data.tank.name} · {tankTypeLabel(data.tank.type)}</div>
 		<p class="intro">
 			Set your own range for each parameter. Readings outside it show
 			<span class="status-bad strong">✕ out of range</span>; readings within 10% of a limit show
-			<span class="status-warn strong">▲ near limit</span>. Untracked parameters are hidden from tests and charts. Test every says how often to test one: a reading older than that is due on the dashboard. Recommended ones are the tests for every tank of this kind; optional and advanced ones are for particular ways of keeping it.
+			<span class="status-warn strong">▲ near limit</span>. Untracked parameters are hidden from tests and charts. Test every says how often to test one: a reading older than that is due on Overview. Recommended ones are the tests for every tank of this kind; optional and advanced ones are for particular ways of keeping it.
 		</p>
 	</div>
 

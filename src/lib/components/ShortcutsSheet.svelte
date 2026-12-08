@@ -35,6 +35,7 @@
 		{
 			name: 'Log',
 			keys: [
+				['+', 'Quick add'],
 				['T', 'Water test'],
 				['W', 'Water change'],
 				['D', 'Dose'],

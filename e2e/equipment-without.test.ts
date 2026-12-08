@@ -12,9 +12,7 @@ test('Goes without: No heater on the tank, until one is added', async ({ page, b
 	await expect(page.getByRole('status')).toContainText('✓ No heater in this tank');
 	await expect(page.getByRole('button', { name: '✓ No heater' })).toHaveAttribute('aria-pressed', 'true');
 
-	// the tank's page lists it with the equipment, and History has it
-	await open(page, `/tanks/${tankId}`);
-	await expect(page.locator('a.eq', { hasText: 'Heater' })).toContainText('None');
+	// History has it
 	await open(page, '/history?range=all');
 	await expect(page.getByText('No heater in this tank').first()).toBeVisible();
 
@@ -36,6 +34,4 @@ test('Goes without: No heater on the tank, until one is added', async ({ page, b
 	await expect(page.getByRole('status')).toBeVisible();
 	await open(page, `/tanks/${tankId}/equipment`);
 	await expect(page.getByRole('button', { name: /No heater/ })).toHaveCount(0);
-	await open(page, `/tanks/${tankId}`);
-	await expect(page.locator('a.eq', { hasText: 'None' })).toHaveCount(0);
 });

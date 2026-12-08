@@ -24,7 +24,7 @@ test('a keeper picks what Trends opens on, what is listed first and what is show
 	await expect(page.getByRole('region', { name: 'Trends' }).getByRole('button', { pressed: true })).toHaveText('pH');
 	await expect(page.getByRole('region', { name: 'Recent' })).toBeVisible();
 	const customize = page.locator('details.customize');
-	await expect(customize.locator('summary')).toHaveText(/^⚙Customize this dashboard$/);
+	await expect(customize.locator('summary')).toHaveText(/^⚙Customize Overview$/);
 
 	await customize.locator('summary').click();
 	await page.getByLabel('Trends opens on').selectOption({ label: 'KH' });
@@ -41,15 +41,15 @@ test('a keeper picks what Trends opens on, what is listed first and what is show
 	await expect(params.nth(2)).toContainText('pH');
 	await expect(page.getByRole('region', { name: 'Trends' }).getByRole('button', { pressed: true })).toHaveText('KH');
 	await expect(page.getByRole('region', { name: 'Recent' })).toHaveCount(0);
-	await expect(customize.locator('summary')).toContainText('Customize this dashboard · changed');
+	await expect(customize.locator('summary')).toContainText('Customize Overview · changed');
 
 	// another tank is untouched
 	await open(page, '/tanks/new');
 	await page.getByLabel('Tank name').fill('Second');
-	await page.getByLabel('Volume').fill('10');
+	await page.getByLabel('Volume', { exact: true }).fill('10');
 	await page.getByRole('button', { name: 'Create tank' }).click();
 	await expect(page.getByRole('heading', { name: 'No readings yet' })).toBeVisible();
-	await expect(page.locator('details.customize summary')).toHaveText(/^⚙Customize this dashboard$/);
+	await expect(page.locator('details.customize summary')).toHaveText(/^⚙Customize Overview$/);
 
 	// Reset brings the defaults back
 	await open(page, `/?tank=${tankId}`);

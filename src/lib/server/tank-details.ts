@@ -12,7 +12,7 @@ const SOURCES: Record<string, string> = { tap: 'Tap', rodi: 'RODI', mix: 'Mix', 
 
 /**
  * A tank's specs, pinned note, latest dated notes and routines: the sections
- * shown on Notes & routines (/tanks/[id]) and at the end of Setup › Details.
+ * shown on Notes (/tanks/[id]) and at the end of Setup › Details.
  */
 export function tankDetails(user: User, t: Tank) {
 	const today = todayInZone(user.timeZone);

@@ -294,5 +294,5 @@ p{margin:0;color:var(--text-muted);line-height:1.5;text-wrap:pretty}
 a{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:var(--accent);font-weight:600;text-decoration:none}
 </style>
 <body><div><h1>You're offline</h1>
-<p>This page hasn't been opened on this device yet.<br>Open the dashboard once while online and it will work offline too.</p>
-<a href="/">Try the dashboard</a></div></body>`;
+<p>This page hasn't been opened on this device yet.<br>Open Overview once while online and it will work offline too.</p>
+<a href="/">Try Overview</a></div></body>`;

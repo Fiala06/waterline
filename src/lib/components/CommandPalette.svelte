@@ -106,6 +106,10 @@
 				{ group: 'Actions', title: 'Public page', sub: current.name, run: go(`${base}/public`) },
 				{ group: 'Actions', title: 'Export this tank', sub: current.name, run: go(`/settings/export?tank=${current.id}`) },
 				{ group: 'Actions', title: 'Review tank setup', sub: current.name, run: go(`${base}/review`) },
+				// Tasks' tabs (#398)
+				{ group: 'Actions', title: 'Maintenance routines', sub: `${current.name} · your usual steps, run one at a time`, run: go(`${base}/routines`) },
+				{ group: 'Actions', title: 'Treatment plans', sub: current.name, run: go(`${base}/plans`) },
+				{ group: 'Actions', title: 'Pause tasks', sub: current.name, run: go(`${base}/pause`) },
 				{ group: 'Actions', title: 'Calculators', sub: `${current.name} · volume, water change, dosing, heater, substrate, CO₂`, run: go(`/calculators?tank=${current.id}`) }
 			);
 		}

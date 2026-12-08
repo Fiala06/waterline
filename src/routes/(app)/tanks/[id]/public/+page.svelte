@@ -50,7 +50,7 @@
 		}}
 >
 	<!-- on desktop the header has "Tanks › {tank} › Public page"; Save stays in a slim toolbar -->
-	<a class="back hide-desk" href="/tanks/{data.tank.id}/settings">‹ {data.tank.name}</a>
+	<a class="back hide-desk" href="/tanks/{data.tank.id}/settings">‹ Tank setup</a>
 	<div class="head">
 		<h1 class="hide-desk">Public page</h1>
 		<span class="head-acts">

@@ -12,7 +12,7 @@
 	});
 	const features = [
 		{ icon: 'test', title: 'Water tests and trends', text: 'Log a test in seconds and see each reading against its target, with charts that show where it’s heading.' },
-		{ icon: 'water_change', title: 'Reminders that fit your tank', text: 'Water changes, filter cleans, dosing and feeding, by email, push or just on the dashboard, snoozed or skipped when life happens.' },
+		{ icon: 'water_change', title: 'Reminders that fit your tank', text: 'Water changes, filter cleans, dosing and feeding, by email, push or just in the app, snoozed or skipped when life happens.' },
 		{ icon: 'note', title: 'A journal of everything', text: 'Water changes, maintenance, livestock, plants and photos in one History you can search, so you can see what changed when.' },
 		{ icon: 'expense', title: 'Spending, with receipts', text: 'What each tank costs, by month and category, with a photo of the receipt and a spreadsheet when you want one.' }
 	] as const;

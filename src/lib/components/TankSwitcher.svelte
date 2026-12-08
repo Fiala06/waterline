@@ -13,6 +13,9 @@
 		type: string;
 		volume: string | null;
 		alerts: number;
+		/** shown apart, as in the sidebar (#399): readings out of range ✕, tasks overdue ▲ */
+		outOfRange?: number;
+		overdue?: number;
 		cover?: string | null;
 		tested?: boolean;
 	}
@@ -53,7 +56,11 @@
 						<span class="sub">{tankTypeLabel(t.type)}{t.volume ? ` · ${t.volume}` : ''}</span>
 					</span>
 					{#if t.alerts}
-						<span class="st status-bad">✕ {t.alerts} need{t.alerts === 1 ? 's' : ''} attention</span>
+						<span class="st">
+							{#if t.outOfRange}<span class="status-bad">✕ {t.outOfRange} out of range</span>{/if}
+							{#if t.overdue}<span class="status-warn">▲ {t.overdue} overdue</span>{/if}
+							{#if !t.outOfRange && !t.overdue}<span class="status-bad">✕ {t.alerts} need{t.alerts === 1 ? 's' : ''} attention</span>{/if}
+						</span>
 					{:else if t.tested}
 						<span class="st">✓ All in range</span>
 					{:else}
@@ -130,6 +137,9 @@
 		color: var(--text-muted);
 	}
 	.st {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
 		flex-shrink: 0;
 		font-size: 12px;
 		font-weight: 800;

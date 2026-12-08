@@ -12,7 +12,7 @@
 
 <!-- Customize (#94): a few light choices, kept on the account; Reset brings the defaults back -->
 <details class="customize">
-	<summary><span class="sq" aria-hidden="true">⚙</span>Customize this dashboard{customized(choices) ? ' · changed' : ''}</summary>
+	<summary><span class="sq" aria-hidden="true">⚙</span>Customize Overview{customized(choices) ? ' · changed' : ''}</summary>
 	<form method="POST" action="?/customize" class="cz" use:enhance>
 		<input type="hidden" name="tankId" value={tankId} />
 		<div class="field">

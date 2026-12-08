@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TasksNav from '$lib/components/TasksNav.svelte';
 	// Treatment plans (#177): pick a starter (edited before it starts), and the tank's plans.
 	let { data } = $props();
 	const startHref = (key: string) => `/tanks/${data.tank.id}/plans/new?t=${key}${data.entry ? `&entry=${data.entry}` : ''}`;
@@ -13,8 +14,9 @@
 		<span aria-hidden="true"></span>
 	</div>
 	<div class="body">
+		<TasksNav tankId={data.tank.id} current="plans" />
 		<p class="hint">
-			A plan sets up its steps as tasks with their own dates, and holds back the routines it needs to. Each starter is a place to begin: change it to suit the tank before it starts.
+			A plan sets up its steps as tasks with their own dates, and holds back the tasks it needs to. Each starter is a place to begin: change it to suit the tank before it starts.
 		</p>
 
 		{#if data.plans.running.length}

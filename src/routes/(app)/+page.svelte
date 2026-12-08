@@ -87,7 +87,7 @@
 	// its Done says "Log water change" when it opens the form (#271)
 	const wcDue = $derived(
 		wc && wc.days != null && wc.days >= wc.goal
-			? { taskId: wc.taskId, days: wc.days, goal: wc.goal, last: wc.last, done: formDoneLabel(data.tasks?.find((t) => t.id === wc.taskId) ?? {}) ?? 'Done' }
+			? { taskId: wc.taskId, days: wc.days, goal: wc.goal, last: wc.last, done: formDoneLabel(data.tasks?.find((t) => t.id === wc.taskId) ?? {}) ?? 'Mark done' }
 			: null
 	);
 	// overdue tasks go in Needs attention too, with Done (the water change has its own row)
@@ -147,12 +147,12 @@
 
 {#if !data.tank}
 	<div class="page">
-		<h1 class="title hide-desk">Dashboard</h1>
+		<h1 class="title hide-desk">Overview</h1>
 		<EmptyState icon="tank" title="No tanks yet" text="Add your first tank to start logging." href="/tanks/new" label="Add tank" primary />
 	</div>
 {:else}
 	<div class="page">
-		<h1 class="sr-only">{data.tank.name} dashboard</h1>
+		<h1 class="sr-only">{data.tank.name} overview</h1>
 
 		{#if data.whatsNew}<div class="news"><WhatsNew {...data.whatsNew} /></div>{/if}
 

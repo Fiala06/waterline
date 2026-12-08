@@ -42,7 +42,7 @@
 	<div class="toolbar">
 		<span class="count">{total} photo{total === 1 ? '' : 's'} · from notes, tests and uploads</span>
 		{#if data.tank}
-			<a class="btn timeline" href="/timeline?tank={data.tank.id}">Timeline</a>
+			<a class="btn timeline" href="/timeline?tank={data.tank.id}">Photo timeline</a>
 			<form
 				method="POST"
 				action="?/upload"

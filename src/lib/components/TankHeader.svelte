@@ -47,25 +47,15 @@
 	let logMenu = $state(false);
 	let moreMenu = $state(false);
 	const base = $derived(`/tanks/${tank.id}`);
+	// only what's nowhere else (#401): the summary is the button beside it, sharing, the public page,
+	// review and archive are in Tank setup, Calculators in the sidebar and the photo timeline on Photos
 	const more = $derived(
 		role === 'owner'
 			? [
-					{ title: 'Get help: copy a summary', sub: 'For a forum, a friend, your fish store or an AI chat', href: `${base}/summary` },
-					{ title: 'Share with someone', sub: 'Let someone log care or view this tank', href: `${base}/sharing` },
 					{ title: 'Wish list', sub: 'Fish, plants and gear you plan to add', href: `${base}/wishlist` },
-					{ title: 'Timeline', sub: 'Photos in date order, with the readings of each moment', href: `/timeline?tank=${tank.id}` },
-					{ title: 'Export this tank', sub: 'A backup or CSV in Settings › Import & export', href: `/settings/export?tank=${tank.id}` },
-					{ title: 'Public page', sub: 'Share a read-only page', href: `${base}/public` },
-					{ title: 'Review tank setup', sub: 'Walk through details, equipment, targets and livestock', href: `${base}/review`, sep: true },
-					{ title: 'Calculators', sub: 'Volume, water change, dosing, heater, substrate, CO₂', href: `/calculators?tank=${tank.id}` },
-					{ title: 'Archive tank', sub: 'Hide it from the list; you can restore it', href: `${base}/settings#archive`, sep: true, danger: true }
+					{ title: 'Export this tank', sub: 'A backup or CSV in Settings › Import & export', href: `/settings/export?tank=${tank.id}` }
 				]
-			: [
-					{ title: 'Get help: copy a summary', sub: 'For a forum, a friend, your fish store or an AI chat', href: `${base}/summary` },
-					{ title: 'Wish list', sub: 'Fish, plants and gear planned for this tank', href: `${base}/wishlist` },
-					{ title: 'Timeline', sub: 'Photos in date order, with the readings of each moment', href: `/timeline?tank=${tank.id}` },
-					{ title: 'Calculators', sub: 'Volume, water change, dosing, heater, substrate, CO₂', href: `/calculators?tank=${tank.id}` }
-				]
+			: [{ title: 'Wish list', sub: 'Fish, plants and gear planned for this tank', href: `${base}/wishlist` }]
 	);
 	const logKinds = [
 		{ kind: 'water_change', label: 'Water change', key: 'W' },
@@ -160,8 +150,7 @@
 				{#if moreMenu}
 					<div class="menu more" role="menu" aria-label="More">
 						{#each more as m (m.href)}
-							{#if m.sep}<hr />{/if}
-							<a role="menuitem" href={m.href} class:danger={m.danger} onclick={closeMenus}>
+							<a role="menuitem" href={m.href} onclick={closeMenus}>
 								<span class="mt">{m.title}</span>
 								<span class="ms">{m.sub}</span>
 							</a>
@@ -363,11 +352,6 @@
 			background: var(--surface);
 		}
 	}
-	.menu hr {
-		border: none;
-		border-top: 1px solid var(--divider);
-		margin: 6px 0;
-	}
 	.mt {
 		font-size: 14px;
 		font-weight: 700;
@@ -375,9 +359,6 @@
 	.ms {
 		font-size: 12px;
 		color: var(--text-muted);
-	}
-	.menu a.danger .mt {
-		color: var(--bad);
 	}
 	/* tabs: 14px labels with counts, the active one underlined in the accent */
 	.tabs {

@@ -127,7 +127,7 @@
 						<form method="POST" action="/tasks?/done" use:enhance={markDone}>
 							<input type="hidden" name="taskId" value={wc.taskId} />
 							<input type="hidden" name="from" value={from} />
-							<button class="btn btn-primary" aria-label={wc.done === 'Done' ? 'Mark water change done' : undefined}>{wc.done}</button>
+							<button class="btn btn-primary" aria-label={wc.done === 'Mark done' ? 'Mark water change done' : undefined}>{wc.done}</button>
 						</form>
 					{/if}
 				</span>
@@ -143,7 +143,7 @@
 					<form method="POST" action="/tasks?/done" use:enhance={markDone}>
 						<input type="hidden" name="taskId" value={t.id} />
 						<input type="hidden" name="from" value={from} />
-						<button class="btn btn-primary" aria-label={t.done ? `${t.done} for ${t.name}` : `Mark ${t.name} done`}>{t.done ?? 'Done'}</button>
+						<button class="btn btn-primary" aria-label={t.done ? `${t.done} for ${t.name}` : `Mark ${t.name} done`}>{t.done ?? 'Mark done'}</button>
 					</form>
 				</span>
 			</div>

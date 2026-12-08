@@ -31,8 +31,8 @@ test('the getting-started checklist follows a new tank, and can be hidden and br
 	await open(page, `/?tank=${tankId}`);
 	await expect(start).toHaveCount(0);
 	await open(page, `/tanks/${tankId}/settings`);
-	await page.getByRole('button', { name: 'Show it on the dashboard' }).click();
-	await expect(page.getByRole('status')).toContainText('✓ The checklist is back on the dashboard');
+	await page.getByRole('button', { name: 'Show it on Overview' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ The checklist is back on Overview');
 	await expect(start).toBeVisible();
 	await expect(start.getByText('3 of 7 done')).toBeVisible();
 });

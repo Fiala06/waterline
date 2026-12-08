@@ -20,7 +20,7 @@
 			.join(' · ');
 </script>
 
-<svelte:head><title>Timeline · {data.tank?.name ?? 'Waterline'}</title></svelte:head>
+<svelte:head><title>Photo timeline · {data.tank?.name ?? 'Waterline'}</title></svelte:head>
 
 {#snippet readings(list: { name: string; value: string; unit: string; level: string; status: string }[] | null, tested: string | null, testId: string | null)}
 	{#if list?.length}
@@ -38,7 +38,7 @@
 <div class="page">
 	<div class="phead hide-desk">
 		<a class="back sub-back" href="/photos{q}">‹ Photos</a>
-		<h1 class="title">Timeline</h1>
+		<h1 class="title">Photo timeline</h1>
 	</div>
 	{#if !data.tank}
 		<p class="lede">Add a tank first.</p>
