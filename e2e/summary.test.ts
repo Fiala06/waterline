@@ -40,9 +40,9 @@ test('summary for an AI assistant', async ({ page, context }, info) => {
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page.getByRole('status')).toContainText('✓ Tank saved');
 
-	// From the tank's Overview
+	// From the tank's Notes
 	await open(page, `/tanks/${tankId}`);
-	await page.getByRole('link', { name: /Copy a summary of this tank/ }).click();
+	await page.getByRole('link', { name: /^Share summary/ }).last().click();
 	await expect(page).toHaveURL(`/tanks/${tankId}/summary`);
 	const pre = page.getByLabel('The summary');
 	const text = (await pre.textContent())!;

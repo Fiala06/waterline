@@ -60,10 +60,9 @@ test('equipment, livestock and plants', async ({ page }, info) => {
 	await expect(page.getByRole('status')).toContainText('✓ Trim logged · 1 plant');
 	await expect(page.locator('.when', { hasText: /^Trimmed / })).toBeVisible();
 
-	// Overview summarises everything; history has the changes
-	await open(page, base);
-	await expect(page.getByText('Livestock · 13 in 1 species')).toBeVisible();
-	await expect(page.getByText('Tidewell C-400 canister')).toBeVisible();
+	// the tabs list them (Notes no longer repeats them, #398); history has the changes
+	await open(page, `${base}/equipment`);
+	await expect(page.getByText('Tidewell C-400 canister').first()).toBeVisible();
 	await open(page, '/history');
 	await expect(page.getByText('−1 Harlequin rasbora · loss')).toBeVisible();
 	await expect(page.getByText('+14 Harlequin rasbora')).toBeVisible();

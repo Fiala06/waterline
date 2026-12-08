@@ -21,7 +21,7 @@ test('the water-change reminder says how it will reach you', async ({ page }, in
 	await saved;
 	await open(page, `/?tank=${tankId}`);
 	await expect(start).toContainText('– Email off');
-	await expect(start).toContainText('In Waterline only: it shows under Tasks and on the dashboard on its day.');
+	await expect(start).toContainText('In Waterline only: it shows under Tasks and on Overview on its day.');
 	await start.getByRole('link', { name: /Water-change reminder/ }).click();
 	const reminders = page.getByRole('region', { name: 'Reminders' });
 	await expect(reminders).toContainText('Task reminders are turned off for email.');
