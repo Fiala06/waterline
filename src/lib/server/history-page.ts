@@ -2,7 +2,7 @@
 // first, a hundred at a time, with the category filter and the counts done in
 // SQL. "Show older" carries a cursor (the last entry shown), so a page costs
 // the same however long the tank has been logged.
-import { and, count, desc, eq, gte, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
 import { db } from './db';
 import { events, tankParameters, testReadings, tests, type Event, type Test } from './db/schema';
 import { CATEGORY_LABEL, LOG_TYPES } from '$lib/events';
@@ -42,7 +42,27 @@ export interface HistoryWindow {
 	until?: string | null;
 	/** the search box's words, as typed; '' or none for everything */
 	search?: string | null;
+	/** only the tests that read this parameter (#394) */
+	param?: string | null;
+	/** only the tests with a reading out of its target range (#394): of `param`, when given */
+	out?: boolean;
 }
+
+/**
+ * A test that read the parameter, or one out of range (#394): as
+ * $lib/status has it, below the minimum or above the maximum.
+ */
+function testsReading(w: HistoryWindow): SQL | undefined {
+	if (!w.param && !w.out) return undefined;
+	const outOfRange = w.out
+		? sql`and ((${tankParameters.min} is not null and ${testReadings.value} < ${tankParameters.min} - 1e-9) or (${tankParameters.max} is not null and ${testReadings.value} > ${tankParameters.max} + 1e-9))`
+		: sql``;
+	const which = w.param ? sql`and ${testReadings.parameterId} = ${w.param}` : sql``;
+	return sql`exists (select 1 from ${testReadings} join ${tankParameters} on ${tankParameters.id} = ${testReadings.parameterId} where ${testReadings.testId} = ${tests.id} ${which} ${outOfRange})`;
+}
+
+/** With a parameter or "out of range" picked, History is of water tests only. */
+const testsOnly = (w: HistoryWindow) => !!(w.param || w.out);
 
 // ── Search (#312) ───────────────────────────────────────────────────────────
 // Folded (accents and case aside, see $lib/search) and done in SQL, so counts
@@ -84,13 +104,19 @@ function eventsMatching(term: string): SQL {
 }
 
 const testsIn = (tankId: string, w: HistoryWindow) =>
-	and(eq(tests.tankId, tankId), gte(tests.takenAt, w.since), w.until ? lt(tests.takenAt, w.until) : undefined, w.search ? testsMatching(w.search) : undefined);
+	and(eq(tests.tankId, tankId), gte(tests.takenAt, w.since), w.until ? lt(tests.takenAt, w.until) : undefined, w.search ? testsMatching(w.search) : undefined, testsReading(w));
 const eventsIn = (tankId: string, w: HistoryWindow) =>
-	and(eq(events.tankId, tankId), gte(events.occurredAt, w.since), w.until ? lt(events.occurredAt, w.until) : undefined, w.search ? eventsMatching(w.search) : undefined);
+	and(
+		eq(events.tankId, tankId),
+		gte(events.occurredAt, w.since),
+		w.until ? lt(events.occurredAt, w.until) : undefined,
+		w.search ? eventsMatching(w.search) : undefined,
+		testsOnly(w) ? sql`0` : undefined
+	);
 
 /** How many entries before the window (and matching its search), for "42 older entries"; tests only, events only (of a category) or both. */
 export function olderCount(tankId: string, w: HistoryWindow, cat: string): number {
-	const before: HistoryWindow = { since: '0000', until: w.since, search: w.search };
+	const before: HistoryWindow = { ...w, since: '0000', until: w.since };
 	const nTests = cat === 'all' || cat === 'test' ? (db.select({ n: count() }).from(tests).where(testsIn(tankId, before)).get()?.n ?? 0) : 0;
 	const nEvents =
 		cat === 'test'
@@ -168,4 +194,31 @@ export function historyPage(q: HistoryQuery): { entries: Entry[]; next: Cursor |
 	const n = (table: typeof tests | typeof events, where: SQL | undefined) => db.select({ n: sql<number>`count(*)` }).from(table).where(where).get()?.n ?? 0;
 	const remaining = (wantTests ? n(tests, inTests(next)) : 0) + (wantEvents ? n(events, inEvents(next)) : 0);
 	return { entries, next, remaining };
+}
+
+/**
+ * The entries either side of one in its tank's History (#394): `older` the
+ * next one down the list, `newer` the one above it, in History's own order.
+ */
+export function entryNeighbours(tankId: string, c: Cursor): { older: Entry | null; newer: Entry | null } {
+	const older = historyPage({ tankId, since: '0000', cat: 'all', before: c, limit: 1 }).entries[0] ?? null;
+	// above it: later, or at the same moment a test (tests come first) or the same kind with a later id
+	const t = db
+		.select()
+		.from(tests)
+		.where(and(eq(tests.tankId, tankId), or(gt(tests.takenAt, c.at), and(eq(tests.takenAt, c.at), c.kind === 'event' ? undefined : gt(tests.id, c.id)))))
+		.orderBy(asc(tests.takenAt), asc(tests.id))
+		.limit(1)
+		.get();
+	const e = db
+		.select()
+		.from(events)
+		.where(and(eq(events.tankId, tankId), or(gt(events.occurredAt, c.at), c.kind === 'event' ? and(eq(events.occurredAt, c.at), gt(events.id, c.id)) : undefined)))
+		.orderBy(asc(events.occurredAt), asc(events.id))
+		.limit(1)
+		.get();
+	const cand: Entry[] = [...(t ? [{ kind: 'test' as const, at: t.takenAt, row: t }] : []), ...(e ? [{ kind: 'event' as const, at: e.occurredAt, row: e }] : [])];
+	// the nearest above: the earliest, and at the same moment the event (it sits under the test)
+	cand.sort((a, b) => a.at.localeCompare(b.at) || (a.kind === b.kind ? 0 : a.kind === 'event' ? -1 : 1));
+	return { older, newer: cand[0] ?? null };
 }

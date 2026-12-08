@@ -173,3 +173,46 @@ export function tipLeft(px: number, tipWidth: number, width: number): number {
 	const left = px + 14 + tipWidth <= width ? px + 14 : px - 14 - tipWidth;
 	return Math.max(0, Math.min(left, width - tipWidth));
 }
+
+/** Markers too close to tap apart (#395): under this many px, the same kind of event shares one marker. */
+export const MARKER_GROUP_PX = 14;
+
+/**
+ * Event markers as they're drawn: each on its own, or with the ones of the
+ * same kind beside it (closer than MARKER_GROUP_PX) as one, "3 doses" (#395).
+ * In time order; `x` is where the group sits (its middle).
+ */
+export function groupMarkers<M extends { t: number; kind?: string }>(markers: M[], x: (t: number) => number, gap = MARKER_GROUP_PX): { x: number; items: M[] }[] {
+	const groups: { x: number; items: M[]; last: number }[] = [];
+	const open = new Map<string, (typeof groups)[number]>();
+	for (const m of [...markers].sort((a, b) => a.t - b.t)) {
+		const at = x(m.t);
+		const kind = m.kind ?? 'other';
+		const g = open.get(kind);
+		if (g && at - g.last < gap) {
+			g.items.push(m);
+			g.last = at;
+			continue;
+		}
+		const ng = { x: at, items: [m], last: at };
+		groups.push(ng);
+		open.set(kind, ng);
+	}
+	return groups.map((g) => ({ x: (x(g.items[0].t) + g.last) / 2, items: g.items }));
+}
+
+const GROUP_NOUN: Record<string, [string, string]> = {
+	water_change: ['water change', 'water changes'],
+	dosing: ['dose', 'doses'],
+	co2: ['CO₂ change', 'CO₂ changes'],
+	light: ['light change', 'light changes'],
+	trim: ['plant trim', 'plant trims'],
+	maintenance: ['maintenance entry', 'maintenance entries'],
+	algae: ['algae entry', 'algae entries']
+};
+
+/** "3 doses", "2 water changes", "4 entries". */
+export function markerGroupLabel(kind: string | undefined, n: number): string {
+	const [one, many] = GROUP_NOUN[kind ?? ''] ?? ['entry', 'entries'];
+	return `${n} ${n === 1 ? one : many}`;
+}

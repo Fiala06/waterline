@@ -24,7 +24,9 @@
 		backHref,
 		editHref,
 		actions,
-		extra
+		extra,
+		newer = null,
+		older = null
 	}: {
 		title: string;
 		when: string;
@@ -37,6 +39,9 @@
 		actions: Snippet;
 		/** anything under the photos, before Edit / Delete (Worth checking on an observation, #95) */
 		extra?: Snippet;
+		/** the entries either side of it in History (#394) */
+		newer?: { href: string; title: string; day: string } | null;
+		older?: { href: string; title: string; day: string } | null;
 	} = $props();
 
 	// "‹ History", "‹ Overview": the back link names where it goes.
@@ -94,6 +99,21 @@
 		{#if editHref}<a class="btn edit" href={editHref}>Edit</a>{/if}
 		{@render actions()}
 	</div>
+	{#if newer || older}
+		<!-- the entries either side of it, as History lists them (#394) -->
+		<nav class="sibling" aria-label="Other entries">
+			{#if newer}
+				<a class="newer" href={newer.href} rel="prev">
+					<span class="dir">‹ Newer</span><span class="what">{newer.title}</span><span class="day">{newer.day}</span>
+				</a>
+			{:else}<span></span>{/if}
+			{#if older}
+				<a class="older" href={older.href} rel="next">
+					<span class="dir">Older ›</span><span class="what">{older.title}</span><span class="day">{older.day}</span>
+				</a>
+			{/if}
+		</nav>
+	{/if}
 </div>
 
 <style>
@@ -177,6 +197,42 @@
 		aspect-ratio: 1;
 		object-fit: cover;
 		display: block;
+	}
+	.sibling {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 10px;
+		margin-top: 8px;
+		border-top: 1px solid var(--divider);
+		padding-top: 12px;
+	}
+	.sibling a {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-height: 44px;
+		min-width: 0;
+		color: var(--text);
+	}
+	.sibling .older {
+		text-align: right;
+		grid-column: 2;
+	}
+	.sibling .dir {
+		font-size: 13px;
+		font-weight: 800;
+		color: var(--accent-text);
+	}
+	.sibling .what {
+		font-size: 14px;
+		font-weight: 700;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.sibling .day {
+		font-size: 12px;
+		color: var(--text-muted);
 	}
 	.actions {
 		display: flex;

@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { testView } from '$lib/server/entry-view';
+import { neighbourLinks, testView } from '$lib/server/entry-view';
 import { restoreEntry } from '$lib/server/entry-trash';
 import { setFlash } from '$lib/server/flash';
 import { safeReturn } from '$lib/server/redirect';
@@ -14,7 +14,9 @@ export const load: PageServerLoad = ({ locals, params }) => {
 	// the steps its readings suggest (#179): only for the tank's latest test, while they still apply
 	const { test, readings } = getTest(user.id, params.id);
 	const suggestions = latestTest(test.tankId)?.id === test.id ? tankSuggestions(user, getTank(user.id, test.tankId), readings) : [];
-	return { entry, suggestions };
+	// Newer / Older (#394)
+	const near = neighbourLinks(user, test.tankId, { at: test.takenAt, kind: 'test', id: test.id });
+	return { entry, suggestions, ...near };
 };
 
 export const actions: Actions = {

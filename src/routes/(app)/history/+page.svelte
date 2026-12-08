@@ -51,6 +51,11 @@
 		goto(q({ cat: v === 'all' ? null : v, entry: null, before: null }), { noScroll: true });
 	}
 
+	function pickParam(e: Event) {
+		const v = (e.currentTarget as HTMLSelectElement).value;
+		goto(q({ param: v || null, entry: null, before: null }), { noScroll: true });
+	}
+
 	// A note's first line is already its title: don't repeat it as the body.
 	function noteBody(note: string | null, title: string) {
 		const text = note?.trim();
@@ -128,6 +133,24 @@
 							<option value="custom" selected={data.range === 'custom'}>{data.range === 'custom' ? data.rangeLabel : 'Choose dates…'}</option>
 						</select>
 					</label>
+					<!-- one parameter's tests, and only the out-of-range ones (#394) -->
+					{#if data.params?.length}
+						<label class="param-pick">
+							<span class="sr-only">Parameter</span>
+							<select class="input" name="param" value={data.param?.id ?? ''} onchange={pickParam}>
+								<option value="" selected={!data.param}>Any parameter</option>
+								{#each data.params as p (p.id)}<option value={p.id} selected={p.id === data.param?.id}>{p.name}</option>{/each}
+							</select>
+						</label>
+						{#if data.out}<input type="hidden" name="out" value="1" />{/if}
+						<a
+							class="chip out"
+							class:selected={data.out}
+							aria-pressed={data.out}
+							role="button"
+							href={q({ out: data.out ? null : '1', entry: null, before: null })}>✕ Out of range</a
+						>
+					{/if}
 					{#if data.range === 'custom'}
 						<!-- days in the keeper's time zone, either or both -->
 						<div class="dates">
@@ -366,6 +389,7 @@
 		width: auto;
 	}
 	/* "Last 30 days ▾", as a line of text on phones */
+	.param-pick .input,
 	.range-pick .input {
 		height: 44px;
 		padding: 0 18px 0 0;
@@ -381,6 +405,11 @@
 	}
 	.total {
 		margin-left: auto;
+	}
+	/* ✕ Out of range: a toggle chip */
+	.chip.out {
+		text-decoration: none;
+		white-space: nowrap;
 	}
 	/* the end of a short range: what's before it, and the way to it */
 	.older {
@@ -541,6 +570,7 @@
 		.toolbar {
 			gap: 8px 12px;
 		}
+		.param-pick .input,
 		.range-pick .input {
 			height: 44px;
 			padding: 0 40px 0 12px;

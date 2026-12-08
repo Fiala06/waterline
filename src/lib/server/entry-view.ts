@@ -22,6 +22,7 @@ import { db } from './db';
 import { equipment, type User } from './db/schema';
 import { getEvent, getTest } from './logs';
 import { entryPhotos } from './photos';
+import { entryNeighbours, type Entry } from './history-page';
 import { courseDay, coursesFrom } from './tasks';
 import { getTank, listParams } from './tanks';
 import { ALGAE_CHECKS, PLANT_SYMPTOM_CHECKS, resolveChecks, type Check } from '$lib/symptoms';
@@ -73,7 +74,9 @@ export function testView(user: User, id: string): EntryView {
 				label: p.name,
 				value: `${fmtValue(p, v, user)}${unit ? ' ' + unit : ''}`,
 				statusText: `${statusMedium(st)}${was != null ? ` · was ${fmtValue(p, was, user)}` : ''}`,
-				level: st.level
+				level: st.level,
+				// to its chart (#394)
+				href: `/charts?tank=${test.tankId}&p=${p.id}`
 			};
 		});
 	return {
@@ -214,4 +217,26 @@ function observationChecks(user: User, e: { tankId: string; category: string; da
 	if (!spec) return null;
 	const facts = symptomFacts(user, getTank(user.id, e.tankId));
 	return { title, lead: spec.lead, checks: resolveChecks(spec.checks, facts) };
+}
+
+/** A link to the entry beside one in History (#394): where it goes, what it is, and its day. */
+export interface EntryLink {
+	href: string;
+	title: string;
+	day: string;
+}
+
+/**
+ * The entries either side of one, in History's order (#394): `newer` above
+ * it, `older` below, each with a short title, so an entry isn't a dead end.
+ */
+export function neighbourLinks(user: User, tankId: string, c: { at: string; kind: 'test' | 'event'; id: string }): { newer: EntryLink | null; older: EntryLink | null } {
+	const { newer, older } = entryNeighbours(tankId, c);
+	const link = (e: Entry | null): EntryLink | null =>
+		e && {
+			href: `/entries/${e.kind}/${e.row.id}`,
+			title: e.kind === 'test' ? 'Water test' : eventTitle(e.row, user),
+			day: fmtDate(dateInZone(e.at, user.timeZone))
+		};
+	return { newer: link(newer), older: link(older) };
 }

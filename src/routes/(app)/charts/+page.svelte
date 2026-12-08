@@ -325,6 +325,11 @@
 						<b aria-hidden="true">{c.insight.up ? '↗' : '↘'}</b><span>{c.insight.text}</span>
 					</p>
 				{/if}
+				<!-- the tests behind the line, in History (#394) -->
+				<p class="in-history">
+					<a href="/history?param={c.paramId}&range=all">{c.name} tests in History ›</a>
+					<a href="/history?param={c.paramId}&out=1&range=all">✕ Out of range ›</a>
+				</p>
 
 			</div>
 
@@ -526,6 +531,20 @@
 		font-size: 12px;
 		font-weight: 800;
 		color: var(--text-muted);
+	}
+	.in-history {
+		order: 4;
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 20px;
+		font-size: 13px;
+		font-weight: 800;
+	}
+	.in-history a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 	}
 	.insight {
 		order: 4;

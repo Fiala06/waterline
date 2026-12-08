@@ -9,7 +9,7 @@ const dir = mkdtempSync(join(tmpdir(), 'wl-history-page-'));
 vi.mock('$env/dynamic/private', () => ({ env: { DATA_DIR: dir } }));
 const { db } = await import('./db');
 const { events, tests } = await import('./db/schema');
-const { cursorText, historyCounts, historyPage, parseCursor } = await import('./history-page');
+const { cursorText, entryNeighbours, historyCounts, historyPage, parseCursor } = await import('./history-page');
 const { createTank } = await import('./tanks');
 const { upsertUser } = await import('./users');
 
@@ -95,5 +95,20 @@ describe('History, a page at a time (#240)', () => {
 	it('takes only a cursor it wrote', () => {
 		expect(parseCursor('2026-01-01T00:00:00.000Z_event_3f2b6c1e-0000-4000-8000-000000000000')).toMatchObject({ kind: 'event' });
 		for (const bad of [null, '', 'yesterday', '2026-01-01T00:00:00.000Z_page_1', "2026-01-01T00:00:00.000Z_test_x' or 1=1"]) expect(parseCursor(bad)).toBeNull();
+	});
+});
+
+describe('entryNeighbours (#394)', () => {
+	it('gives each entry the ones either side of it in History, same moments included', () => {
+		const { keys } = walk('all');
+		const all = historyPage({ tankId: tank.id, since: '0000', cat: 'all', limit: 1000 }).entries;
+		expect(all.map((e) => `${e.kind}:${e.row.id}`)).toEqual(keys);
+		// every 7th entry, plus the first and last
+		for (const i of [0, ...Array.from({ length: Math.floor(all.length / 7) }, (_, k) => k * 7), all.length - 1]) {
+			const e = all[i];
+			const n = entryNeighbours(tank.id, { at: e.at, kind: e.kind, id: e.row.id });
+			expect(n.newer ? `${n.newer.kind}:${n.newer.row.id}` : null).toBe(i > 0 ? keys[i - 1] : null);
+			expect(n.older ? `${n.older.kind}:${n.older.row.id}` : null).toBe(keys[i + 1] ?? null);
+		}
 	});
 });

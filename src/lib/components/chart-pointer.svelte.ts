@@ -82,7 +82,7 @@ export class ChartPointer {
 	onclick = (e: MouseEvent) => {
 		const href = this.#o.href();
 		if (this.#onMarker(e) || this.#pointerType !== 'mouse' || !href) return;
-		goto(href);
+		goto(inWorkspace(href));
 	};
 
 	onkeydown = (e: KeyboardEvent) => {
@@ -97,8 +97,18 @@ export class ChartPointer {
 			this.active = next;
 			this.extra = null;
 		}
-		else if (e.key === 'Enter' && href) goto(href);
+		else if (e.key === 'Enter' && href) goto(inWorkspace(href));
 		else return;
 		e.preventDefault();
 	};
+}
+
+/**
+ * On desktop an entry opens in History's pane, in the tank's workspace, as the
+ * redesign has it (#394); phones open the entry's own page.
+ */
+export function inWorkspace(href: string): string {
+	const m = /^\/entries\/(test|event)\/([\w-]+)$/.exec(href);
+	if (!m || typeof matchMedia === 'undefined' || !matchMedia('(min-width: 1024px)').matches) return href;
+	return `/history?entry=${m[1]}:${m[2]}`;
 }

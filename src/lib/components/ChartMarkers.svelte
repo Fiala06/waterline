@@ -2,9 +2,11 @@
 	// The event markers along a chart's top (TrendChart, OverlayChart; #264): a
 	// 44px tap target each, its own glyph per kind of event (#88), a button when
 	// the chart picks one (with a popover for the chosen one), else a link.
+	// The same kind too close to tap apart is one marker with its count (#395):
+	// it opens a list of them, "3 doses", each a link to its entry.
 	import type { Snippet } from 'svelte';
 	import type { Marker } from './TrendChart.svelte';
-	import { shortDate, tapWidths } from './trend-chart';
+	import { groupMarkers, markerGroupLabel, shortDate, tapWidths } from './trend-chart';
 
 	let {
 		markers,
@@ -29,16 +31,40 @@
 	} = $props();
 
 	const chosen = $derived(markers.find((m) => m.href === selected) ?? null);
-	const tapWidth = $derived(tapWidths(markers.map((m) => x(m.t))));
+	const groups = $derived(groupMarkers(markers, x));
+	const tapWidth = $derived(tapWidths(groups.map((g) => g.x)));
+	/** the group whose list is open, by its first entry */
+	let opened = $state<string | null>(null);
+	const openGroup = $derived(groups.find((g) => g.items.length > 1 && g.items[0].href === opened) ?? null);
+	const span = (g: { items: Marker[] }) => {
+		const a = shortDate(g.items[0].t, timeZone);
+		const b = shortDate(g.items.at(-1)!.t, timeZone);
+		return a === b ? a : `${a} – ${b}`;
+	};
 </script>
 
-{#each markers as m, i (m.href)}
-	{#if onselect}
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (opened = null)} />
+
+{#each groups as g, i (g.items[0].href)}
+	{@const m = g.items[0]}
+	{#if g.items.length > 1}
+		<button
+			type="button"
+			class="marker group {m.kind ?? ''}"
+			class:chosen={g.items.some((it) => it.href === selected) || opened === m.href}
+			style:left="{g.x}px"
+			style:top="{top - 10}px"
+			style:--tap="{tapWidth[i]}px"
+			aria-label="{markerGroupLabel(m.kind, g.items.length)}, {span(g)}"
+			aria-expanded={opened === m.href}
+			onclick={() => (opened = opened === m.href ? null : m.href)}
+		><span class="count" aria-hidden="true">{g.items.length}</span></button>
+	{:else if onselect}
 		<button
 			type="button"
 			class="marker {m.kind ?? ''}"
 			class:chosen={m.href === selected}
-			style:left="{x(m.t)}px"
+			style:left="{g.x}px"
 			style:top="{top - 10}px"
 			style:--tap="{tapWidth[i]}px"
 			aria-label="{m.label}, {shortDate(m.t, timeZone)}"
@@ -46,10 +72,19 @@
 			onclick={() => onselect(m)}
 		></button>
 	{:else}
-		<a class="marker {m.kind ?? ''}" href={m.href} style:left="{x(m.t)}px" style:top="{top - 10}px" style:--tap="{tapWidth[i]}px" title={m.label} aria-label="{m.label}, {shortDate(m.t, timeZone)}"></a>
+		<a class="marker {m.kind ?? ''}" href={m.href} style:left="{g.x}px" style:top="{top - 10}px" style:--tap="{tapWidth[i]}px" title={m.label} aria-label="{m.label}, {shortDate(m.t, timeZone)}"></a>
 	{/if}
 {/each}
-{#if chosen && popover}
+{#if openGroup}
+	<div class="pop list" style:left="{Math.min(Math.max(openGroup.x - 90, 0), width - 200)}px" style:top="{top + 4}px">
+		<div class="pop-head">{markerGroupLabel(openGroup.items[0].kind, openGroup.items.length)} · {span(openGroup)}</div>
+		<ul>
+			{#each openGroup.items as it (it.href)}
+				<li><a href={it.href}><span>{it.label}</span><span class="d">{shortDate(it.t, timeZone)} ›</span></a></li>
+			{/each}
+		</ul>
+	</div>
+{:else if chosen && popover}
 	<div class="pop" style:left="{Math.min(Math.max(x(chosen.t) - 90, 0), width - 200)}px" style:top="{top + 4}px">
 		{@render popover(chosen)}
 	</div>
@@ -115,6 +150,52 @@
 	.marker:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: -8px;
+	}
+	/* a group: its count beside the glyph */
+	.marker.group .count {
+		position: absolute;
+		top: 13px;
+		left: calc(50% + 7px);
+		font-size: 10px;
+		font-weight: 800;
+		line-height: 1;
+		color: var(--text);
+		pointer-events: none;
+	}
+	/* above the latest reading's pinned tooltip */
+	.pop.list {
+		z-index: 4;
+		padding: 8px 0 4px;
+	}
+	.pop-head {
+		padding: 0 12px 6px;
+		font-size: 12px;
+		font-weight: 800;
+		border-bottom: 2px solid var(--ink);
+	}
+	.pop ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		max-height: 220px;
+		overflow-y: auto;
+	}
+	.pop li + li {
+		border-top: 1px solid var(--divider);
+	}
+	.pop li a {
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+		min-height: 44px;
+		align-items: center;
+		padding: 0 12px;
+		font-size: 13px;
+		color: var(--text);
+	}
+	.pop li .d {
+		flex: none;
+		color: var(--text-muted);
 	}
 	.pop {
 		position: absolute;

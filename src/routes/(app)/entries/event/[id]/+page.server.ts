@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { eventView } from '$lib/server/entry-view';
+import { eventView, neighbourLinks } from '$lib/server/entry-view';
 import { restoreEntry } from '$lib/server/entry-trash';
 import { setFlash } from '$lib/server/flash';
 import { safeReturn } from '$lib/server/redirect';
@@ -17,7 +17,9 @@ export const load: PageServerLoad = ({ locals, params }) => {
 	const e = getEvent(user.id, params.id);
 	const role = tankRole(user.id, getTank(user.id, e.tankId));
 	const canLog = role === 'owner' || role === 'log';
-	return { entry, again: canLog ? logAgainHref(e, user) : null, pin: canLog ? pinInputs(e, user) : null };
+	// Newer / Older (#394)
+	const near = neighbourLinks(user, e.tankId, { at: e.occurredAt, kind: 'event', id: e.id });
+	return { entry, again: canLog ? logAgainHref(e, user) : null, pin: canLog ? pinInputs(e, user) : null, ...near };
 };
 
 export const actions: Actions = {

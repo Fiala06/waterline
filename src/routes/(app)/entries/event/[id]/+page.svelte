@@ -13,6 +13,8 @@
 
 <EntryDetail
 	title={e.title}
+	newer={data.newer}
+	older={data.older}
 	when="{e.when} · {e.kindLabel}"
 	edited={e.edited}
 	rows={e.rows}

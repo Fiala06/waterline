@@ -50,7 +50,11 @@ export const load: PageServerLoad = async ({ locals, parent, url, cookies, isDat
 	const until = custom && to ? zonedToUtc(addDays(to, 1), '00:00', tz).toISOString() : null;
 	// the search box (#312): matched in SQL before counting and paging
 	const search = searchTerm(url.searchParams.get('q'));
-	const window: HistoryWindow = { since, until, search };
+	// one parameter's tests, and the ones out of range (#394): water tests only
+	const paramList = listParams(tank.id, { all: true });
+	const picked = paramList.find((p) => p.id === url.searchParams.get('param')) ?? null;
+	const out = url.searchParams.get('out') === '1';
+	const window: HistoryWindow = { since, until, search, param: picked?.id ?? null, out };
 
 	// counted and filtered in SQL, and a page at a time (#240): see $lib/server/history-page
 	const counts = historyCounts(tank.id, window);
@@ -72,7 +76,6 @@ export const load: PageServerLoad = async ({ locals, parent, url, cookies, isDat
 
 	// Each test's readings, for the line under its title (#382): "pH 7.2 · ✕ NO₃ 35 · ▲ KH 3",
 	// in the parameters' own order, so a value can be followed down the list without opening each test.
-	const paramList = listParams(tank.id, { all: true });
 	const params = new Map(paramList.map((p) => [p.id, p]));
 	const order = new Map(paramList.map((p, i) => [p.id, i]));
 	type Reading = { name: string; text: string; level: 'ok' | 'warn' | 'bad' | 'none'; at: number };
@@ -175,6 +178,10 @@ export const load: PageServerLoad = async ({ locals, parent, url, cookies, isDat
 		older,
 		rangeLabel: custom ? customLabel(from, to) : RANGES.find((r) => r.key === range)!.label,
 		search,
+		// the parameter filter's choices, and what's picked (#394)
+		params: paramList.map((p) => ({ id: p.id, name: p.name })),
+		param: picked ? { id: picked.id, name: picked.name } : null,
+		out,
 		dates: { from: from ?? '', to: to ?? '' },
 		selected: detail ? `${detail.kind}:${detail.id}` : null,
 		detail

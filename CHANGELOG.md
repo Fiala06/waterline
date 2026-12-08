@@ -16,6 +16,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 - **Log again, or pin an entry.** A water change, dose, feeding or maintenance entry's page has Log again, which opens its form filled in the same way, and Pin as favorite, which adds it to your Quick log favorites without typing it again: [History](/history).
 - **Several products in one dose.** Log a dose now has + Add another product, a row each with its amount and unit, so macros, micros and carbon dosed together take one trip through the form; each is saved as its own entry, so History, Charts and dosing reminders work as before: [Log a dose](/entries/event/new?category=dosing).
 - **Added by mistake.** Livestock or equipment added by mistake can now be taken out altogether, with its History entries, instead of being logged as a loss, rehomed or removed: on an animal's page under Remove from tank, and in an item's Remove dialog: [Livestock](/tanks/current/livestock).
+- **One parameter's tests, and what was out of range.** History has a Parameter menu that shows only the tests that read it, and ✕ Out of range to see only the tests with a reading off target; an entry's page has ‹ Newer and Older › to step through the log, and Charts links a parameter's tests and its out-of-range ones in History: [History](/history).
+- **Close markers grouped on Charts.** Doses, water changes and other events too close together to tap apart are one marker with how many there are, "3 doses", which lists each with a link to its entry: [Charts](/charts).
 
 ## 1.25.7 · 2026-12-08
 
