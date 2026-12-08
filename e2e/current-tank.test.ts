@@ -35,7 +35,7 @@ test("Tasks, More and the Tanks list keep to the tank you're on", async ({ page 
 	if (!phone) {
 		for (const path of ['/tasks', '/alerts']) {
 			await open(page, path);
-			await page.getByRole('navigation', { name: 'Tanks' }).getByRole('link', { name: /Riverbed 40/ }).first().click();
+			await page.locator('.tank-list a.tank', { hasText: 'Riverbed 40' }).click();
 			await expect(page).toHaveURL(new RegExp(`${path}\\?tank=${first}`));
 			await expect(page.getByRole('group', { name: 'Filter by tank' }).getByRole('link', { name: 'Riverbed 40' })).toHaveAttribute('aria-current', 'true');
 		}
