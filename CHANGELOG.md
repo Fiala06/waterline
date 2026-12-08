@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **What needs doing comes first on phones.** On a new or cycling tank, Needs attention and Due are now at the top of the Overview, with the Cycling charts and Getting started under them instead of above: [Overview](/).
+
 ## 1.25.5 · 2026-12-08
 
 - **Log forms keep the same row of types.** Log water test now offers every kind of entry in the same order as the other log forms, so the row doesn't change under your thumb, and on phones it fades at the edge where there's more to scroll to: [Log a water test](/entries/test/new).

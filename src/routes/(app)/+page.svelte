@@ -156,7 +156,10 @@
 
 		{#if data.whatsNew}<div class="news"><WhatsNew {...data.whatsNew} /></div>{/if}
 
-		<NewTankPanels tankId={data.tank.id} askCycling={data.askCycling} cycling={data.cycling} checklist={data.checklist} />
+		<!-- on phones these come after Needs attention and Due (#397) -->
+		<div class="panels">
+			<NewTankPanels tankId={data.tank.id} askCycling={data.askCycling} cycling={data.cycling} checklist={data.checklist} />
+		</div>
 
 		<div class="grid">
 			<!-- ── Needs attention (span 2) ─────────────────────────────── -->
@@ -386,7 +389,9 @@
 			{/if}
 		</div>
 
-		<DashboardCustomize tankId={data.tank.id} tankType={data.tank.type} params={data.params} {choices} />
+		<div class="customize">
+			<DashboardCustomize tankId={data.tank.id} tankType={data.tank.type} params={data.params} {choices} />
+		</div>
 	</div>
 {/if}
 
@@ -642,6 +647,30 @@
 		font-size: 15px;
 		font-weight: 600;
 		border-bottom: 1px solid var(--divider);
+	}
+
+	/* Phones (#397): what needs doing comes first, so Needs attention and Due sit
+	   above the new-tank panels (the cycling question, Cycling, Getting started),
+	   which a cycling tank shows for weeks. */
+	.panels,
+	.customize {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	@media (max-width: 1023px) {
+		.grid {
+			display: contents;
+		}
+		.panels {
+			order: 1;
+		}
+		.cell:not(.first) {
+			order: 2;
+		}
+		.customize {
+			order: 3;
+		}
 	}
 
 	/* ── Desktop: three equal columns, 2px rules between them ─────────── */
