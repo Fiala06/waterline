@@ -45,16 +45,10 @@ export function entryHref(current: URLSearchParams, path: '/entries/test/new' | 
 /** A chip in a log form's type row (README § 11); the one this form is has `on`. */
 export type LogType = { label: string; href?: string; key?: string; on?: boolean };
 
-/** The water test's type row: Test, then the three other quick types and More. */
+/** The water test's type row: Test, then every kind of entry, the same set in the same order as an event's (#411). */
 export function testTypes(current: URLSearchParams): LogType[] {
 	const to = (category: EventCategory) => entryHref(current, '/entries/event/new', category);
-	return [
-		{ label: 'Test', key: 'T', on: true },
-		{ label: 'Water change', key: 'W', href: to('water_change') },
-		{ label: 'Dose', key: 'D', href: to('dosing') },
-		{ label: 'Note', key: 'N', href: to('note') },
-		{ label: 'More', href: to('maintenance') }
-	];
+	return [{ label: 'Test', key: 'T', on: true }, ...LOG_TYPES.map((t) => ({ label: t.label, key: t.key, href: to(t.category) }))];
 }
 
 /** An event's type row: Test, then every kind of entry as an equal chip, this one on. */

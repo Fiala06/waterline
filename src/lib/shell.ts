@@ -41,8 +41,9 @@ const PAGES: Record<string, Flags> = {
 	'/(app)/photos': tabTop('photos'),
 	'/(app)/photos/[id]': { tankPage: true, tab: 'photos', fullscreen: true },
 	'/(app)/timeline': { tankPage: true, tab: 'photos', keepOnTankChange: true },
-	'/(app)/entries/test/new': { tankPage: true, tab: 'history', logForm: true, keepOnTankChange: true },
-	'/(app)/entries/event/new': { tankPage: true, tab: 'history', logForm: true, keepOnTankChange: true },
+	// a new entry's form lights no tab (#409): it isn't History, and it goes back to where it was opened (#390)
+	'/(app)/entries/test/new': { tankPage: true, tab: null, logForm: true, keepOnTankChange: true },
+	'/(app)/entries/event/new': { tankPage: true, tab: null, logForm: true, keepOnTankChange: true },
 	'/(app)/entries/test/[id]': { tankPage: true, tab: 'history' },
 	'/(app)/entries/test/[id]/edit': { tankPage: true, tab: 'history' },
 	'/(app)/entries/event/[id]': { tankPage: true, tab: 'history' },

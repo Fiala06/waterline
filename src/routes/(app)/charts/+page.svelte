@@ -654,9 +654,11 @@
 		border: 2px solid var(--neutral-600);
 		transform: rotate(45deg) scale(0.8);
 	}
+	/* the overlay switches as chips (#408): filled when on, outlined when off, never struck out */
 	.lg-toggle[aria-pressed='false'] {
-		color: var(--text-muted);
-		text-decoration: line-through;
+		color: var(--text-2);
+		border-color: var(--border-strong);
+		background: none;
 	}
 	.lg-toggle[aria-pressed='false'] .lg-mk {
 		opacity: 0.35;
@@ -736,9 +738,12 @@
 		align-items: center;
 		gap: 6px;
 		min-height: 44px;
+		padding: 0 12px;
+		border: 2px solid var(--ink);
+		background: var(--surface);
 		font-size: 13px;
-		font-weight: 800;
-		color: var(--accent-text);
+		font-weight: 700;
+		color: var(--text);
 	}
 	/* All parameters: a key per line (tap to hide or show it), and the latest of each */
 	.series-keys {

@@ -126,7 +126,8 @@
 	}
 	.early {
 		border-color: transparent;
-		color: var(--text-muted);
+		/* the accent, as the design draws it: muted grey read as switched off (#406) */
+		color: var(--accent-text);
 	}
 	@media (hover: hover) {
 		.early:hover {

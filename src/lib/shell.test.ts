@@ -32,7 +32,7 @@ function before(routeId: string) {
 	const tabs: [TabKey, boolean][] = [
 		['overview', path === '/'],
 		['charts', path.startsWith('/charts')],
-		['history', path.startsWith('/history') || path.startsWith('/entries/')],
+		['history', path.startsWith('/history') || (path.startsWith('/entries/') && !/^\/entries\/(test|event)\/new$/.test(path))], // not a new entry's form (#409)
 		['photos', path.startsWith('/photos') || path === '/timeline'],
 		['livestock', under('livestock')],
 		['plants', under('plants')],

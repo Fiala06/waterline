@@ -6,6 +6,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { enhance } from '$lib/enhance';
 	import { queueable } from '$lib/offline';
+	import { hscroll } from '$lib/actions';
 	import { clearDraft, logDraft, type Restored } from '$lib/draft';
 	import { ui } from '$lib/ui.svelte';
 	import { fmtWhenShort, type ExifDate } from '$lib/exif';
@@ -161,7 +162,7 @@
 			</div>
 			{#if mode === 'new' && types}
 				<!-- the type: this one, and the others as links (README § 11) -->
-				<nav class="types" aria-label="Log type" use:showOn>
+				<nav class="types hscroll" aria-label="Log type" use:showOn use:hscroll>
 					{#each types as t (t.label)}
 						{#if t.on && !t.href}
 							<span class="ty on" aria-current="page">{t.label}{#if t.key}<kbd aria-hidden="true">{t.key}</kbd>{/if}</span>
@@ -271,13 +272,11 @@
 		font-size: 16px;
 	}
 	/* the types: one bordered row that scrolls sideways (the redesign's one row), this one filled accent */
+	/* one row that scrolls sideways, fading at the edge there's more past (#411: .hscroll) */
 	.types {
-		display: flex;
 		gap: 6px;
-		overflow-x: auto;
-		scrollbar-width: none;
-		margin: 0 -20px;
-		padding: 0 20px;
+		margin-inline: -20px;
+		padding-inline: 20px;
 	}
 	.types::-webkit-scrollbar {
 		display: none;

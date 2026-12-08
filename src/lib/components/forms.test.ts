@@ -38,20 +38,13 @@ describe('what the log forms share', () => {
 		expect(joinNames([{ name: 'pH' }, { name: 'KH' }])).toBe('pH and KH');
 	});
 
-	it('lists the log types: the test’s four and More, an event’s every kind', () => {
+	it('lists the log types: the same set in the same order on the test and on an event (#411)', () => {
 		const q = new URLSearchParams('tank=t1&date=2026-10-07&time=09:00&fill=last');
 		const test = testTypes(q);
-		expect(test.map((t) => [t.label, t.key ?? ''])).toEqual([
-			['Test', 'T'],
-			['Water change', 'W'],
-			['Dose', 'D'],
-			['Note', 'N'],
-			['More', '']
-		]);
 		// this one is on and no link; the others keep the tank and time
 		expect(test[0]).toEqual({ label: 'Test', key: 'T', on: true });
-		expect(test[2].href).toBe('/entries/event/new?tank=t1&date=2026-10-07&time=09%3A00&category=dosing');
-		expect(test.at(-1)!.href).toContain('category=maintenance');
+		expect(test.find((t) => t.label === 'Dose')!.href).toBe('/entries/event/new?tank=t1&date=2026-10-07&time=09%3A00&category=dosing');
+		expect(test.map((t) => t.label)).toEqual(eventTypes(q, 'feeding', (c) => c).map((t) => t.label));
 
 		const ev = eventTypes(q, 'feeding', (c) => `/entries/event/new?category=${c}`);
 		expect(ev[0]).toEqual({ label: 'Test', key: 'T', href: '/entries/test/new?tank=t1&date=2026-10-07&time=09%3A00' });

@@ -86,7 +86,7 @@
 						{#if e.plug}
 							<!-- on a smart plug: switching it is the owner's, after a confirm -->
 							{#if owner}
-								<button type="button" class="ghost btn-ghost" class:muted-link={!e.paused} popovertarget="plug-{e.id}"
+								<button type="button" class="ghost btn-ghost" popovertarget="plug-{e.id}"
 									>{e.plug.runs ? (e.paused ? 'Resume' : 'Pause') : e.paused ? 'Turn on' : 'Turn off'}<span class="sr-only"> {e.name}</span></button
 								>
 								<RunFor id={e.id} name={e.name} doses={e.plug.runs} />
@@ -94,10 +94,10 @@
 						{:else}
 							<form method="POST" action="?/{e.paused ? 'resume' : 'pause'}" use:enhance>
 								<input type="hidden" name="id" value={e.id} />
-								<button class="ghost btn-ghost" class:muted-link={!e.paused}>{e.paused ? 'Resume' : 'Pause'}<span class="sr-only"> {e.name}</span></button>
+								<button class="ghost btn-ghost">{e.paused ? 'Resume' : 'Pause'}<span class="sr-only"> {e.name}</span></button>
 							</form>
 						{/if}
-						<a class="ghost muted-link" href="{base}/equipment/{e.id}">Details</a>
+						<a class="ghost" href="{base}/equipment/{e.id}">Details</a>
 					</div>
 					{#if e.plug && owner}
 						<ConfirmDelete
