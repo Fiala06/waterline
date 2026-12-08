@@ -54,8 +54,11 @@ export function enhance<Success extends Data = Record<string, any>, Failure exte
 		});
 		if (cancelled) return;
 		const saved = saving(input.submitter);
+		// a guarded form (unsaved.ts) that was refused still holds its changes
+		const held = 'dirty' in form.dataset;
 		return async (opts) => {
 			try {
+				if (held && (opts.result.type === 'failure' || opts.result.type === 'error')) form.dataset.dirty = '';
 				if (!neverAnswered(opts.result)) return await (after ? after(opts) : opts.update());
 				const notSaved = async () => toast(navigator.onLine ? NOT_SAVED_UNREACHABLE : NOT_SAVED_OFFLINE);
 				// the form's own callback still runs (it releases its busy state), with nothing to update

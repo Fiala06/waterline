@@ -138,7 +138,7 @@
 				</form>
 			{/if}
 
-			<form class="details" method="POST" action="?/save" use:enhance={saving}>
+			<form class="details" method="POST" action="?/save" data-guard use:enhance={saving}>
 				{#if one && !gone}
 					<div class="field">
 						<label class="label" for="nickname">Name</label>

@@ -134,6 +134,7 @@
 	method="POST"
 	enctype="multipart/form-data"
 	data-save-shortcut
+	data-guard={mode === 'edit' ? '' : undefined}
 	class="log-form {cls}"
 	class:edit={mode === 'edit'}
 	use:enhance={queueable({

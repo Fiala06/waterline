@@ -136,6 +136,7 @@
 <form
 	method="POST"
 	action="{action}?/save"
+	data-guard
 	class="tform"
 	class:compact
 	use:enhance={busyEnhance((b) => (busy = b), {

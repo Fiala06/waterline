@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **Edits aren't lost to a stray tap.** After changing an entry, a task, equipment, livestock, targets or a tank's details, tapping Cancel, ✕, Back or another page now asks "Leave without saving?" first, and closing the tab asks too. New log entries keep their draft as before: [Tasks](/tasks).
+
 ## 1.25.6 · 2026-12-08
 
 - **Charts are wider on phones.** The plot now runs to the edge of the screen instead of leaving a column for the High, Target and Low labels, which the key under the chart already explains: [Charts](/charts).

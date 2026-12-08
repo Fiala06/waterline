@@ -2,7 +2,8 @@
 	// The app shell (redesign README → App shell): on desktop a sidebar of tanks
 	// and app-wide links beside a tank workspace with its header and tabs; on
 	// phones a header with the tank's name and a bottom bar with Log in the middle.
-	import { afterNavigate, goto, invalidate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto, invalidate } from '$app/navigation';
+	import { forgetUnsaved, hasUnsaved, LEAVE_UNSAVED, watchUnsaved } from '$lib/unsaved';
 	import { onMount, tick } from 'svelte';
 	import InstallPrompt from '$lib/components/InstallPrompt.svelte';
 	import Sidebar from './Sidebar.svelte';
@@ -126,6 +127,16 @@
 	$effect(() => {
 		const f = data.flash;
 		if (f) ui.toast = { text: f.text, id: f.id, undo: f.undo, view: f.view, another: f.another };
+	});
+
+	// Long forms ask before unsaved changes are left (#392). Closing the tab or
+	// leaving the app gets the browser's own question.
+	$effect(() => watchUnsaved());
+	beforeNavigate((nav) => {
+		if (!hasUnsaved()) return;
+		if (nav.willUnload) return nav.cancel();
+		if (confirm(LEAVE_UNSAVED)) forgetUnsaved();
+		else nav.cancel();
 	});
 
 	// Where an entry was opened from, so its Back link and Delete return there.

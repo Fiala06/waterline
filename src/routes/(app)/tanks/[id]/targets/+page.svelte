@@ -37,7 +37,7 @@
 		</p>
 	</div>
 
-	<form method="POST" action="?/save" use:enhance={keepValues}>
+	<form method="POST" action="?/save" data-guard use:enhance={keepValues}>
 		{#if data.fromReview}<input type="hidden" name="from" value="review" />{:else if data.returnTo}<input type="hidden" name="from" value={data.returnTo} />{/if}
 		<div class="rows">
 			<!-- desktop: one table like D4 -->

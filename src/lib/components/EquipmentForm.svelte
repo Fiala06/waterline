@@ -155,6 +155,7 @@
 <form
 	method="POST"
 	action="?/save"
+	data-guard
 	class="eqform"
 	use:enhance={busyEnhance((b) => (busy = b))}
 >

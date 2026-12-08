@@ -51,7 +51,7 @@
 		<a href={setupHref(data.tank.id, s)}><span>{s.label}</span><span class="muted">{setupMeta[s.key] ?? ''} ›</span></a>
 	{/each}
 </nav>
-<form method="POST" action="?/save" enctype="multipart/form-data" class="wrap" use:enhance>
+<form method="POST" action="?/save" enctype="multipart/form-data" class="wrap" data-guard use:enhance>
 	{#if data.fromReview}<input type="hidden" name="from" value="review" />{/if}
 	<!-- the Setup nav beside this page is the shell's; on phones the tank header carries the name -->
 	<div class="section-head"><h2>Tank details</h2></div>
