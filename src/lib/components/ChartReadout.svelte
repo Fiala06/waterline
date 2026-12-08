@@ -69,4 +69,14 @@
 	.wide .r-link {
 		padding-top: 6px;
 	}
+	/* touch: the only way to the test, so a 44px target (#386) */
+	@media (max-width: 1023px), (pointer: coarse) {
+		.r-link,
+		.wide .r-link {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+			padding-top: 0;
+		}
+	}
 </style>

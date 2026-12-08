@@ -11,6 +11,7 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **Charts: the year on long ranges, and easier taps.** On 1 year and All the dates along the bottom now say the year ("Oct 2025"). On phones the range buttons, parameter and compare chips and the "Open this test" links are full-size tap targets, a row under Events in range opens its entry, and a range with too few readings offers Show all time: [Charts](/charts).
 - **A water test's row shows its readings.** In History each test now lists what was measured under its title ("pH 7.2 · NO₃ 10 · ▲ KH 3"), so you can follow a value down the list without opening each test. Out-of-range readings are bold with their ✕ and only they are red; the note stays on the row too: [History](/history).
 - **Four deletes ask first.** Deleting a routine (with all its steps), a source-water test, an entry in a product's stock log, or discarding an entry that couldn't sync now asks before anything is removed, as the other deletes do: [Routines](/tanks/current/routines).
 - **A recent product or food fills its amount.** On Log a dose and Log a feeding, tapping a recent product or food now fills in the amount from the last time too, not only the unit. Change it if today's is different: [Log a dose](/entries/event/new?category=dosing).

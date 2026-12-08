@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisTitle, dateTicks, keyIndex, nearestIndex, niceTicks, pickNearest, readoutStatus, readoutWhen, shortDate, tapWidths, timeScale, tipLeft, tipStyle, valueScale, zoneLabels } from './trend-chart';
+import { axisDate, axisTitle, dateTicks, keyIndex, nearestIndex, niceTicks, pickNearest, readoutStatus, readoutWhen, shortDate, tapWidths, timeScale, tipLeft, tipStyle, valueScale, zoneLabels } from './trend-chart';
 
 describe('niceTicks', () => {
 	it('picks round numbers near the count asked for', () => {
@@ -155,5 +155,18 @@ describe('pickNearest (#369)', () => {
 		expect(pickNearest([], sensor, 300)).toEqual({ test: null, extra: 4 });
 		expect(pickNearest(tests, [], 260)).toEqual({ test: 1, extra: null });
 		expect(pickNearest([], [], 10)).toEqual({ test: null, extra: null });
+	});
+});
+
+describe('axisDate (#386)', () => {
+	const t = Date.UTC(2025, 9, 3, 12);
+	const day = 86_400_000;
+	it('is the month and day on a short range', () => {
+		expect(axisDate(t, 'UTC', 90 * day)).toBe('Oct 3');
+		expect(axisDate(t, 'UTC', 300 * day)).toBe('Oct 3');
+	});
+	it('says the year on a range of about a year or more', () => {
+		expect(axisDate(t, 'UTC', 365 * day)).toBe('Oct 2025');
+		expect(axisDate(t, 'UTC', 3 * 365 * day)).toBe('Oct 2025');
 	});
 });

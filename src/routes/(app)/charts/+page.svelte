@@ -191,7 +191,7 @@
 					{:else}
 						<div class="chart-empty">
 							{#if a.anyEver}
-								<EmptyState compact icon="test" title="No readings in this range" text="Try a longer range." />
+								<EmptyState compact icon="test" title="No readings in this range" text="Try a longer range." href={data.range === 'all' ? undefined : q({ r: 'all' })} label="Show all time" />
 							{:else}
 								<EmptyState compact icon="test" title="Charts appear after your second test." href="/entries/test/new?tank={data.tank.id}" label="Log water test" />
 							{/if}
@@ -313,7 +313,7 @@
 				{:else}
 					<div class="chart-empty">
 						{#if c.allTime >= 2}
-							<EmptyState compact icon="test" title="Fewer than 2 readings in this range" text="Try a longer range." />
+							<EmptyState compact icon="test" title="Fewer than 2 readings in this range" text="Try a longer range." href={data.range === 'all' ? undefined : q({ r: 'all' })} label="Show all time" />
 						{:else}
 							<EmptyState compact icon="test" title="Charts appear after your second test." href="/entries/test/new?tank={data.tank.id}" label="Log water test" />
 						{/if}
@@ -399,9 +399,13 @@
 			<ul>
 				{#each [...markers].reverse() as m (m.href)}
 					<li>
-						<button type="button" class:active={chosen?.href === m.href} aria-pressed={chosen?.href === m.href} onclick={() => (selected = selected === m.href ? null : m.href)}>
+						<!-- desktop: the row picks its marker on the chart beside it. Phones: the chart is screens above, so the row opens the entry (#386) -->
+						<button type="button" class="hide-phone" class:active={chosen?.href === m.href} aria-pressed={chosen?.href === m.href} onclick={() => (selected = selected === m.href ? null : m.href)}>
 							<span class="e-row"><span class="e-title">{m.label}</span><span class="e-day">{m.day}</span></span>
 						</button>
+						<a class="hide-desk" href={m.href}>
+							<span class="e-row"><span class="e-title">{m.label}</span><span class="e-day">{m.day} ›</span></span>
+						</a>
 					</li>
 				{/each}
 			</ul>
@@ -470,7 +474,7 @@
 		color: var(--text-muted);
 	}
 	.ranges label {
-		min-height: 40px;
+		min-height: 44px;
 		font-size: 13px;
 	}
 	.chart-card,
@@ -715,7 +719,7 @@
 		color: var(--text-muted);
 	}
 	.compare-menu .option {
-		min-height: 40px;
+		min-height: 44px;
 	}
 	.opt-unit {
 		margin-left: auto;
@@ -842,7 +846,8 @@
 		margin: 0;
 		padding: 0;
 	}
-	.events button {
+	.events button,
+	.events li > a {
 		width: 100%;
 		min-height: 44px;
 		text-align: left;
@@ -889,6 +894,26 @@
 		font-weight: 700;
 		display: inline-block;
 		padding-top: 4px;
+	}
+	@media (max-width: 1023px) {
+		.pitem {
+			height: 44px;
+		}
+	}
+	/* touch: the chips and the links in a readout are the only way to what they open, so 44px (#386) */
+	@media (max-width: 1023px), (pointer: coarse) {
+		.cmp,
+		.compare summary {
+			height: 44px;
+			display: inline-flex;
+			align-items: center;
+		}
+		.pop-link {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+			padding-top: 0;
+		}
 	}
 
 	/* ── Desktop: parameters | chart | stats and events ───────────────── */

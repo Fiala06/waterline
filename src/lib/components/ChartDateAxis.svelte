@@ -4,7 +4,7 @@
 	// A chart's bottom edge (TrendChart, OverlayChart; #264): the 2px ink
 	// baseline, two to five dates under it (the last "Today" when it is), and
 	// "Date" under those when `titled`. Drawn inside the chart's <svg>.
-	import { dateTicks, readoutWhen, shortDate } from './trend-chart';
+	import { axisDate, dateTicks, readoutWhen } from './trend-chart';
 
 	let {
 		from,
@@ -42,7 +42,7 @@
 		y={baseline + 16}
 		class="axis"
 		text-anchor={i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle'}
-		>{i === ticks.length - 1 && isToday(t) ? 'Today' : shortDate(t, timeZone)}</text
+		>{i === ticks.length - 1 && isToday(t) ? 'Today' : axisDate(t, timeZone, to - from)}</text
 	>
 {/each}
 {#if titled}

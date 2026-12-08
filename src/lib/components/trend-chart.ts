@@ -160,6 +160,14 @@ export function shortDate(t: number, timeZone: string | undefined): string {
 	return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone });
 }
 
+/** Past this, a date on the axis needs its year: "Oct 3" could be either autumn (#386). */
+export const YEAR_ON_AXIS_MS = 300 * 86_400_000;
+
+/** A date on the axis: "Oct 3", or "Oct 2025" on a range of about a year or more. */
+export function axisDate(t: number, timeZone: string | undefined, span: number): string {
+	return span > YEAR_ON_AXIS_MS ? new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone }) : shortDate(t, timeZone);
+}
+
 /** A readout's left edge beside the crosshair at px: to its right where it fits, else to its left, never past the chart's edges. */
 export function tipLeft(px: number, tipWidth: number, width: number): number {
 	const left = px + 14 + tipWidth <= width ? px + 14 : px - 14 - tipWidth;
