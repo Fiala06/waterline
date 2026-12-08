@@ -407,8 +407,11 @@
 	.row.soon {
 		border-left-color: var(--neutral-400);
 	}
-	.row.selected {
-		background: var(--surface);
+	/* the task in the desktop edit pane; phones have no pane, so no row looks picked there (#405) */
+	@media (min-width: 1024px) {
+		.row.selected {
+			background: var(--surface);
+		}
 	}
 	.t-link {
 		display: flex;
