@@ -12,7 +12,9 @@
 	import TankSwitcher from './TankSwitcher.svelte';
 	import { whenLabel, type When } from '$lib/time';
 	import type { DueInfo } from '$lib/tasks';
-	import { favoriteHref, type FavoriteLike } from '$lib/favorites';
+	import { favoriteHref, favoriteReady, type FavoriteLike } from '$lib/favorites';
+	import { enhance } from '$lib/enhance';
+	import { page } from '$app/state';
 
 	interface TankSummary {
 		id: string;
@@ -147,7 +149,7 @@
 				</div>
 				<ul class="fav-list">
 					{#each pinned as f (f.id)}
-						<li>
+						<li class="fav-row">
 							<a class="fav" href={favoriteHref(f, tankId, when)} onclick={() => (open = false)}>
 								<CategoryIcon kind={f.kind} size={36} />
 								<span class="t">
@@ -155,6 +157,19 @@
 									{#if f.sub}<span class="sub">{f.sub}</span>{/if}
 								</span>
 							</a>
+							{#if tankId && favoriteReady(f)}
+								<!-- Log now (#388): everything it needs is in it, so it's saved at once, with Undo -->
+								<form method="POST" action="/settings/favorites?/log" use:enhance={() => { open = false; }}>
+									<input type="hidden" name="id" value={f.id} />
+									<input type="hidden" name="tank" value={tankId} />
+									{#if when}
+										<input type="hidden" name="date" value={when.date} />
+										<input type="hidden" name="time" value={when.time} />
+									{/if}
+									<input type="hidden" name="from" value={page.url.pathname + page.url.search} />
+									<button class="btn log-now">Log now<span class="sr-only"> {f.label}</span></button>
+								</form>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -414,6 +429,21 @@
 	}
 	.fav-list li {
 		border-bottom: 1px solid var(--divider);
+	}
+	.fav-row {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.fav-row .fav {
+		flex: 1;
+		min-width: 0;
+	}
+	.log-now {
+		min-height: 44px;
+		padding: 0 14px;
+		font-size: 14px;
+		white-space: nowrap;
 	}
 	.fav {
 		display: flex;

@@ -11,6 +11,7 @@ import {
 	tankParameters,
 	tanks,
 	tasks,
+	taskCompletions,
 	testReadings,
 	tests,
 	type Event,
@@ -21,8 +22,8 @@ import {
 import { latestSamplesFor, outOfRangeSince } from './sensors';
 import { getTank } from './tanks';
 import { dateInZone } from '$lib/time';
-import { clearByTest, completeTask, followLog, refollowEntry, triggerOf, unfollowEntry, userZone } from './tasks';
-import { followEntryDate } from './photos';
+import { clearByTest, completeTask, followLog, refollowEntry, triggerOf, undoCompletion, unfollowEntry, userZone } from './tasks';
+import { followEntryDate, removeEntryPhotoFiles } from './photos';
 import { trashEntry } from './entry-trash';
 
 // ── Tests ───────────────────────────────────────────────────────────────────
@@ -366,6 +367,24 @@ export function deleteEvent(userId: string, eventId: string) {
 	// kept a while for the toast's Undo (#393)
 	db.transaction(() => {
 		trashEntry(userId, 'event', e);
+		db.delete(events).where(eq(events.id, eventId)).run();
+		unfollowEntry(eventId);
+	});
+	return e;
+}
+
+/**
+ * Undo of Log now (#388): the entry it just saved goes for good, and a
+ * reminder it marked done is as it was. Only the person who logged it.
+ */
+export function discardLoggedEvent(userId: string, eventId: string) {
+	const e = getEvent(userId, eventId);
+	requireRoleOn(userId, e.tankId, 'log');
+	if (e.loggedBy !== userId) error(403, 'Only who logged it can undo it');
+	const done = db.select().from(taskCompletions).where(eq(taskCompletions.eventId, eventId)).get();
+	if (done) undoCompletion(userId, done.id);
+	db.transaction(() => {
+		removeEntryPhotoFiles({ eventId });
 		db.delete(events).where(eq(events.id, eventId)).run();
 		unfollowEntry(eventId);
 	});

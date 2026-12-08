@@ -1,4 +1,7 @@
 import { redirect } from '@sveltejs/kit';
+import { setFlash } from '$lib/server/flash';
+import { logFavoriteNow } from '$lib/server/favorite-log';
+import { goBack } from '$lib/server/redirect';
 import { crudActions } from '$lib/server/crud-actions';
 import { str } from '$lib/server/forms';
 import { addFavorite, deleteFavorite, formAmount, formUnit, listFavorites, moveFavorite, parseFavorite, updateFavorite } from '$lib/server/favorites';
@@ -93,6 +96,29 @@ export const actions: Actions = {
 		name: (f) => f.label,
 		verbs: { add: 'pinned', remove: 'removed' }
 	}),
+	/** Log now (#388): a favorite with everything it needs, saved at once, with Undo on the toast. */
+	log: async ({ request, locals, cookies }) => {
+		const user = locals.user!;
+		const form = await request.formData();
+		const tankId = str(form, 'tank');
+		const r = logFavoriteNow(user, str(form, 'id'), tankId, { date: str(form, 'date'), time: str(form, 'time') });
+		if ('error' in r) setFlash(cookies, `✕ ${r.error}`);
+		else
+			setFlash(cookies, `✓ ${r.label} logged${r.taskDone ? ' · task done' : ''}`, {
+				undo: { action: `/entries/event/${r.event.id}?/unlog`, name: 'id', value: r.event.id }
+			});
+		goBack(form, `/?tank=${tankId}`);
+	},
+	/** Pin as favorite (#388), from an entry's page: back there, with a toast. */
+	pin: async ({ request, locals, cookies }) => {
+		const user = locals.user!;
+		const form = await request.formData();
+		const { errors, input } = parseFavorite(form, listTanks(user.id).map((t) => t.id), unitLabel('volume', user));
+		const first = Object.values(errors)[0];
+		if (first) setFlash(cookies, `✕ ${first}`);
+		else setFlash(cookies, `✓ ${addFavorite(user.id, input).label} pinned · in Log`);
+		goBack(form, '/settings/favorites');
+	},
 	move: async ({ request, locals }) => {
 		const form = await request.formData();
 		moveFavorite(locals.user!.id, str(form, 'id'), str(form, 'dir') === 'up' ? 'up' : 'down');

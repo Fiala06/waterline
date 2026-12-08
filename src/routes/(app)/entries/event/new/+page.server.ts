@@ -8,13 +8,15 @@ import {
 	completableTask,
 	eventFormContext,
 	parseCategory,
-	parseEventData
+	parseEventData,
+	parseMoreDoses
 } from '$lib/server/log-forms';
 import { createEvent, eventByClientId, recentAdditives, recentDosingProducts, recentFoods } from '$lib/server/logs';
 import { photoFiles, storePhotos, whenAndPhotos } from '$lib/server/photos';
 import { listProducts } from '$lib/server/products';
 import { getTank } from '$lib/server/tanks';
 import { createTask, dosingRoutines } from '$lib/server/tasks';
+import { logCompletes } from '$lib/tasks';
 import { equipmentName } from '$lib/equipment';
 import { handleLinkedLivestock } from '$lib/server/log-livestock';
 import { getEquipment, listEquipment, listLivestock, listPlants, markServiced, removeEquipment } from '$lib/server/specs';
@@ -146,6 +148,8 @@ export const actions: Actions = {
 
 		const { data, errors } = parseEventData(category, form, tank, user);
 		if (eqItem) data.equipment_id = eqItem.id;
+		// more products dosed at the same time (#389): an entry each
+		const moreDoses = category === 'dosing' ? parseMoreDoses(form, errors) : [];
 		// A photo on its own is enough for a note.
 		if (files.length) {
 			delete errors.note;
@@ -173,6 +177,21 @@ export const actions: Actions = {
 		);
 
 		if (!duplicate) await storePhotos(tank.id, prepared, { eventId: event.id, takenAt: at });
+		// each further product its own dose, at the same time, completing its own routine as the form would
+		if (!duplicate && moreDoses.length) {
+			const day = dateInZone(at, user.timeZone);
+			const routines = dosingRoutines(user.id, tank.id, user.timeZone);
+			moreDoses.forEach((d, i) => {
+				const r = routines.find((x) => x.product.trim().toLowerCase() === d.product.toLowerCase());
+				const also = r && r.id !== completeTaskId && logCompletes(r.schedule, r.lastDone, day) ? r.id : null;
+				createEvent(
+					user.id,
+					tank.id,
+					{ category, occurredAt: at, note: null, data: d, clientId: clientId ? `${clientId.slice(0, 60)}:${i + 2}` : null },
+					{ completeTaskId: also, timeZone: user.timeZone }
+				);
+			});
+		}
 		if (!duplicate && eqItem && category === 'maintenance') markServiced(user.id, eqItem.id, at, { timeZone: user.timeZone, eventId: event.id, alreadyDone: done?.id });
 
 		if (!duplicate && typeof data.recheck_at === 'string') {
@@ -200,6 +219,8 @@ export const actions: Actions = {
 			message = `✓ Top-off logged${completeTaskId ? ' · task done' : ''}`;
 		} else if (category === 'note') {
 			message = files.length && !optStr(form, 'note') ? `✓ Photo${files.length === 1 ? '' : 's'} added` : '✓ Note saved';
+		} else if (moreDoses.length) {
+			message = `✓ Saved ${moreDoses.length + 1} doses`;
 		} else if (completeTaskId) {
 			message = `✓ Saved · task done`;
 		}

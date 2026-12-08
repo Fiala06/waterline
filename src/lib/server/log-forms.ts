@@ -304,6 +304,37 @@ export function parseEventData(
 }
 
 /**
+ * More products on a dose (#389): `more_product`, `more_amount`, `more_unit`,
+ * one of each per row, each its own dose entry. Empty rows are skipped; an
+ * amount without a product is an error, as on the water change's rows.
+ */
+export function parseMoreDoses(form: FormData, errors: FieldErrors) {
+	const products = form.getAll('more_product').map((v) => String(v).trim().slice(0, 80));
+	const amounts = form.getAll('more_amount').map((v) => String(v).trim());
+	const units = form.getAll('more_unit').map(String);
+	const out: { product: string; amount?: number; unit: string }[] = [];
+	products.slice(0, 20).forEach((product, i) => {
+		const raw = amounts[i] ?? '';
+		const unit = DOSING_UNITS.includes(units[i]) ? units[i] : 'mL';
+		if (!product) {
+			if (raw) errors[`more_${i}`] = 'Name the product.';
+			return;
+		}
+		let amount: number | undefined;
+		if (raw) {
+			const n = parseNumber(raw);
+			if (n == null || n < 0) {
+				errors[`more_${i}`] = 'Enter an amount of 0 or more.';
+				return;
+			}
+			amount = n;
+		}
+		out.push({ product, ...(amount != null ? { amount } : {}), unit });
+	});
+	return out;
+}
+
+/**
  * The conditioner / remineraliser rows on the water change form
  * (`additive_product`, `additive_amount`, `additive_unit`, one of each per row).
  * Rows with no product are skipped; an amount without a product is an error.

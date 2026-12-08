@@ -26,6 +26,6 @@
 	remove={{
 		action: `/entries/test/${data.entry.id}?/delete`,
 		title: 'Delete this water test?',
-		body: `The ${readings} reading${readings === 1 ? '' : 's'} from ${data.entry.day} will be removed. This can't be undone.`
+		body: `The ${readings} reading${readings === 1 ? '' : 's'} from ${data.entry.day} will be removed. Undo on the toast brings it back for a few minutes.`
 	}}
 />

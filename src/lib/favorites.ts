@@ -1,6 +1,7 @@
 // Quick log favorites (#93): the keeper's usual entries, pinned on Quick add
-// and in ⌘K. Each opens its log form filled in; nothing is saved until they
-// save. Pure helpers: the labels, the link each opens and the fields it keeps.
+// and in ⌘K. Each opens its log form filled in; one with all its form needs
+// can also be saved at once with Log now (#388). Pure helpers: the labels, the
+// link each opens and the fields it keeps.
 import { MAINTENANCE_ACTIONS, WATER_SOURCES } from './events';
 import type { When } from './time';
 
@@ -143,3 +144,28 @@ export function favoriteHref(f: FavoriteLike, tankId: string | null, when: When 
 	}
 	return `${f.kind === 'test' ? '/entries/test/new' : '/entries/event/new'}?${q}`;
 }
+
+/**
+ * Whether a favorite has all its form needs, so Log now can save it at once
+ * (#388): a water change's amount, a dose's product and amount, a feeding's
+ * food, maintenance's actions. A water test or a note always opens its form.
+ */
+export function favoriteReady(f: FavoriteLike): boolean {
+	const c = cleanFields(f.kind, f.fields);
+	switch (f.kind) {
+		case 'water_change':
+			return !!c.amount;
+		case 'dosing':
+			return !!c.product && !!c.amount;
+		case 'feeding':
+			return !!c.food;
+		case 'maintenance':
+			return Array.isArray(c.actions) && c.actions.length > 0;
+		default:
+			return false;
+	}
+}
+
+/** The event kinds a favorite can be made from, or logged again (#388). */
+export const isFavoriteEventKind = (s: string): s is Exclude<FavoriteKind, 'test' | 'note'> =>
+	s === 'water_change' || s === 'dosing' || s === 'feeding' || s === 'maintenance';

@@ -12,6 +12,9 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 ## Unreleased
 
 - **Undo a deleted entry.** Deleting a water test or any other log entry now shows Undo on the toast, which brings it back with its readings and photos; it can be undone for ten minutes: [History](/history).
+- **Log a favorite in one tap.** A Quick log favorite with everything it needs (a water change's amount, a dose's product and amount, a feeding's food, maintenance's tasks) has Log now in Quick add: it's saved at once, marks a due reminder done as the form would, and Undo on the toast takes it back. Open Log to find it: [Settings › Quick log favorites](/settings/favorites).
+- **Log again, or pin an entry.** A water change, dose, feeding or maintenance entry's page has Log again, which opens its form filled in the same way, and Pin as favorite, which adds it to your Quick log favorites without typing it again: [History](/history).
+- **Several products in one dose.** Log a dose now has + Add another product, a row each with its amount and unit, so macros, micros and carbon dosed together take one trip through the form; each is saved as its own entry, so History, Charts and dosing reminders work as before: [Log a dose](/entries/event/new?category=dosing).
 - **Added by mistake.** Livestock or equipment added by mistake can now be taken out altogether, with its History entries, instead of being logged as a loss, rehomed or removed: on an animal's page under Remove from tank, and in an item's Remove dialog: [Livestock](/tanks/current/livestock).
 
 ## 1.25.7 · 2026-12-08

@@ -19,7 +19,7 @@ export interface FlashUndo {
 }
 
 /** The actions an Undo can post to. */
-const UNDO_ACTIONS = [/^\/tasks\?\/undo$/, /^\/entries\/(test|event)\/[\w-]+\?\/restore$/, /^\/tasks\?\/unsnooze$/, /^\/tasks\?\/unpause$/, /^\/tasks\?\/reopenCourse$/, /^\/tasks\?\/undoMany$/, /^\/tanks\/[\w-]+\/import\/[a-z-]+\?\/undo$/, /^\/photos\/[\w-]+\?\/uncover$/, /^\/tanks\/[\w-]+\/sharing\?\/restore$/, /^\/tanks\/[\w-]+\/wishlist\?\/restore$/, /^\/tanks\/[\w-]+\/plants\?\/restore$/, /^\/tanks\/[\w-]+\/suggestions\?\/on$/];
+const UNDO_ACTIONS = [/^\/tasks\?\/undo$/, /^\/entries\/(test|event)\/[\w-]+\?\/restore$/, /^\/entries\/event\/[\w-]+\?\/unlog$/, /^\/tasks\?\/unsnooze$/, /^\/tasks\?\/unpause$/, /^\/tasks\?\/reopenCourse$/, /^\/tasks\?\/undoMany$/, /^\/tanks\/[\w-]+\/import\/[a-z-]+\?\/undo$/, /^\/photos\/[\w-]+\?\/uncover$/, /^\/tanks\/[\w-]+\/sharing\?\/restore$/, /^\/tanks\/[\w-]+\/wishlist\?\/restore$/, /^\/tanks\/[\w-]+\/plants\?\/restore$/, /^\/tanks\/[\w-]+\/suggestions\?\/on$/];
 
 function validUndo(u: unknown): FlashUndo | undefined {
 	if (!u || typeof u !== 'object') return undefined;

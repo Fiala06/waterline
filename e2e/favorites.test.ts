@@ -94,3 +94,37 @@ test('a dosing routine can be pinned in one tap', async ({ page }, info) => {
 	// pinned: no longer suggested
 	await expect(page.getByRole('region', { name: 'From your routines' })).toHaveCount(0);
 });
+
+// #388: a favorite with everything it needs is logged in one tap, with Undo;
+// an entry can be logged again or pinned as a favorite.
+test('Log now saves a favorite in one tap, and an entry can be pinned', async ({ page }, info) => {
+	await newKeeperWithTank(page, `favorites-now-${info.project.name}`);
+	const tankId = new URL(page.url()).searchParams.get('tank')!;
+
+	// a dose logged by hand, then pinned from its page
+	await open(page, `/entries/event/new?tank=${tankId}&category=dosing`);
+	await page.getByLabel('Product', { exact: true }).fill('Thrive');
+	await page.getByLabel('Amount', { exact: true }).fill('5');
+	await page.getByRole('button', { name: 'Save dosing' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Saved');
+	await page.getByRole('status').getByRole('link', { name: 'View' }).click();
+	await expect(page).toHaveURL(/\/entries\/event\/[^/?]+$/);
+	await expect(page.getByRole('link', { name: 'Log again' })).toHaveAttribute('href', /category=dosing.*product=Thrive.*amount=5/);
+	await page.getByRole('button', { name: 'Pin as favorite' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Dose Thrive 5 mL pinned');
+	await expect(page).toHaveURL(/\/entries\/event\/[^/?]+$/);
+
+	// Log now from Quick add: saved at once, and Undo takes it back
+	await open(page, `/history?tank=${tankId}&range=all`);
+	const doses = page.getByRole('link', { name: /Thrive/ });
+	await expect(doses).toHaveCount(1);
+	await openQuickAdd(page);
+	const favs = page.getByRole('dialog', { name: 'Quick add' }).getByRole('region', { name: 'Favorites' });
+	await favs.getByRole('button', { name: 'Log now Dose Thrive 5 mL' }).click();
+	const toast = page.getByRole('status');
+	await expect(toast).toContainText('✓ Dose Thrive 5 mL logged');
+	await expect(doses).toHaveCount(2);
+	await toast.getByRole('button', { name: 'Undo' }).click();
+	await expect(toast).toContainText('Undone · not logged');
+	await expect(doses).toHaveCount(1);
+});

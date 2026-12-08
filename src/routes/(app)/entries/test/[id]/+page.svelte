@@ -34,7 +34,7 @@
 			fields={{ from: ui.prev ?? '' }}
 			id="confirm-delete"
 			title="Delete this water test?"
-			body="The {e.rows.length} reading{e.rows.length === 1 ? '' : 's'} from {e.day} will be removed. This can't be undone."
+			body="The {e.rows.length} reading{e.rows.length === 1 ? '' : 's'} from {e.day} will be removed. Undo on the toast brings it back for a few minutes."
 		/>
 	{/snippet}
 </EntryDetail>

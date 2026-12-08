@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanFields, favoriteDefaultLabel, favoriteHref, favoriteSub } from './favorites';
+import { cleanFields, favoriteDefaultLabel, favoriteHref, favoriteReady, favoriteSub } from './favorites';
 
 describe('cleanFields', () => {
 	it('keeps only what the kind takes, tidied', () => {
@@ -53,5 +53,19 @@ describe('favoriteHref', () => {
 	});
 	it('leaves the tank to the form when none is chosen', () => {
 		expect(favoriteHref({ kind: 'dosing', fields: { product: 'Thrive' } }, null)).toBe('/entries/event/new?category=dosing&product=Thrive');
+	});
+});
+
+describe('favoriteReady (#388)', () => {
+	it('is ready only with everything its form needs', () => {
+		expect(favoriteReady({ kind: 'water_change', fields: { amount: '40' } })).toBe(true);
+		expect(favoriteReady({ kind: 'water_change', fields: {} })).toBe(false);
+		expect(favoriteReady({ kind: 'dosing', fields: { product: 'Thrive', amount: '5' } })).toBe(true);
+		expect(favoriteReady({ kind: 'dosing', fields: { product: 'Thrive' } })).toBe(false);
+		expect(favoriteReady({ kind: 'feeding', fields: { food: 'Flakes' } })).toBe(true);
+		expect(favoriteReady({ kind: 'maintenance', fields: { actions: ['Cleaned filter'] } })).toBe(true);
+		expect(favoriteReady({ kind: 'maintenance', fields: { actions: ['Not a real action'] } })).toBe(false);
+		expect(favoriteReady({ kind: 'test', fields: {} })).toBe(false);
+		expect(favoriteReady({ kind: 'note', fields: {} })).toBe(false);
 	});
 });

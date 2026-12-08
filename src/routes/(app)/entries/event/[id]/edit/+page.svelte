@@ -27,6 +27,6 @@
 	remove={{
 		action: `/entries/event/${data.entry.id}?/delete`,
 		title: 'Delete this entry?',
-		body: `“${data.entry.title}” from ${data.entry.day} will be removed. This can't be undone.`
+		body: `“${data.entry.title}” from ${data.entry.day} will be removed. Undo on the toast brings it back for a few minutes.`
 	}}
 />

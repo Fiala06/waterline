@@ -64,10 +64,10 @@
 			const n = d.rows.length;
 			return {
 				title: 'Delete this water test?',
-				body: `${n ? `The ${n} reading${n === 1 ? '' : 's'}` : 'The water test'} from ${d.day} will be removed. This can't be undone.`
+				body: `${n ? `The ${n} reading${n === 1 ? '' : 's'}` : 'The water test'} from ${d.day} will be removed. Undo on the toast brings it back for a few minutes.`
 			};
 		}
-		return { title: 'Delete this entry?', body: `“${d.title}” from ${d.day} will be removed. This can't be undone.` };
+		return { title: 'Delete this entry?', body: `“${d.title}” from ${d.day} will be removed. Undo on the toast brings it back for a few minutes.` };
 	}
 </script>
 
