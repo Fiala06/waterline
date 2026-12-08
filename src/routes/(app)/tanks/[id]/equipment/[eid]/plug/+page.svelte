@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Smart plug (#203): the Shelly plug an item runs from, its state, and the
 	// address and password Waterline reads and switches it with.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	let { data, form } = $props();

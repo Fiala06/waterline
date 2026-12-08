@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Saved products: a link for each thing the keeper buys again, one tap to
 	// reorder. Dosing a saved product shows the same Reorder link.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { clearOnRedirect, closeOnRedirect } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';

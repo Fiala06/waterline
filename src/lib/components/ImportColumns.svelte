@@ -3,7 +3,7 @@
 	// matches them by name; any can be picked by hand ("Nitrat" is Nitrate),
 	// or left out. Picking one checks the file again. A plain form, so it
 	// works without scripts (Check again).
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 
 	let {
 		file,

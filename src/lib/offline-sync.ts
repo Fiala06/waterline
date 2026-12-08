@@ -19,9 +19,17 @@ export function syncOutcome(res: { status: number; redirected?: boolean }, resul
 	if (result?.type === 'redirect' || result?.type === 'success') return { kind: 'synced' };
 	if (res.status === 409) return { kind: 'refused', message: 'Logged by another account. Sign in as them to sync it.' };
 	if (res.redirected || res.status >= 500) return { kind: 'later' };
-	if (result?.type === 'failure') return { kind: 'refused', message: "The server couldn't save this entry." };
+	if (result?.type === 'failure') return { kind: 'refused', message: refusedWhy(result.data) };
 	if (res.status >= 400) return { kind: 'refused', message: `Sync failed (${res.status}).` };
 	return { kind: 'later' };
+}
+
+/** Why a form was turned down (#391): its message, else its first field's, else that it was. */
+export function refusedWhy(data: unknown): string {
+	const r = (data as { refused?: { message?: unknown; errors?: unknown } } | null | undefined)?.refused;
+	const first = r && typeof r.errors === 'object' && r.errors ? Object.values(r.errors).find((e) => typeof e === 'string' && e) : null;
+	const why = (typeof r?.message === 'string' && r.message) || first;
+	return typeof why === 'string' && why ? why : "The server couldn't save this entry.";
 }
 
 /**

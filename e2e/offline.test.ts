@@ -286,3 +286,69 @@ test('the homepage, About and invitation pages are not kept offline', async ({ p
 	await expect.poll(kept).toContain('/history');
 	expect((await kept()).filter((p) => /^\/(about|invite)/.test(p))).toEqual([]);
 });
+
+// #391: any other form with no answer from the server says so and leaves the page as it was, not the error page.
+test('a form that gets no answer says "Not saved" and leaves the page as it was', async ({ page, context }, info) => {
+	await newKeeperWithTank(page, `notsaved-${info.project.name}`);
+	const tankId = new URL(page.url()).searchParams.get('tank')!;
+	await open(page, `/tanks/${tankId}/targets`);
+	const min = page.getByLabel('pH minimum');
+	const was = await min.inputValue();
+
+	// the browser says it's online, but nothing gets through
+	const dead = (r: Route) => (r.request().method() === 'POST' ? r.abort('connectionfailed') : r.fallback());
+	await page.route('**/targets**', dead);
+	await min.fill('6.1');
+	await page.getByRole('button', { name: 'Save targets' }).click();
+	await expect(page.getByText("Waterline couldn't be reached. Not saved.")).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
+	await expect(min).toHaveValue('6.1'); // still there to send again
+	await page.unroute('**/targets**', dead);
+
+	// offline
+	await context.setOffline(true);
+	await page.getByRole('button', { name: 'Save targets' }).click();
+	await expect(page.getByText("You're offline. Not saved.")).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Save targets' })).toBeEnabled();
+	await context.setOffline(false);
+
+	// nothing was saved; back online it goes through
+	await page.getByRole('button', { name: 'Save targets' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Targets saved');
+	expect(was).not.toBe('6.1');
+});
+
+// #391: a queued entry the server refuses says why, in the server's words, and opens in its form to be put right.
+test('a refused offline entry shows why, and "Open to fix" puts it back in its form', async ({ page }, info) => {
+	await newKeeperWithTank(page, `fix-${info.project.name}`);
+	const tankId = new URL(page.url()).searchParams.get('tank')!;
+	await open(page, `/entries/test/new?tank=${tankId}`);
+	let answer: 'dead' | 'refuse' | 'through' = 'dead';
+	// a form's refusal as the app sends it: the action's data, serialized
+	const refused = JSON.stringify([{ refused: 1 }, { form: 2, message: 3, errors: 4, values: 4 }, 'entry', "Logs can't be in the future.", {}]);
+	await page.route('**/entries/test/new**', (r) => {
+		if (r.request().method() !== 'POST' || answer === 'through') return r.fallback();
+		if (answer === 'dead') return r.abort('connectionfailed');
+		return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ type: 'failure', status: 400, data: refused }) });
+	});
+	await page.getByLabel('pH', { exact: true }).fill('6.9');
+	await page.getByRole('button', { name: 'Save 1 reading' }).click();
+	await expect(page.getByText('1 entry waiting')).toBeVisible();
+
+	answer = 'refuse';
+	await page.reload();
+	const unsynced = page.getByRole('status', { name: "Entries that couldn't sync" });
+	await expect(unsynced).toContainText("✕ 1 entry couldn't sync");
+	await expect(unsynced).toContainText("Logs can't be in the future.");
+	await expect(unsynced).not.toContainText("The server couldn't save this entry.");
+
+	// back in its form, with what was typed, and out of the queue
+	answer = 'through';
+	await unsynced.getByRole('button', { name: /^Open to fix/ }).click();
+	await expect(page).toHaveURL(/\/entries\/test\/new\?tank=/);
+	await expect(page.getByLabel('pH', { exact: true })).toHaveValue('6.9');
+	await expect(unsynced).toHaveCount(0);
+	await page.getByRole('button', { name: 'Save 1 reading' }).click();
+	await open(page, '/history');
+	await expect(page.locator('a.row', { hasText: 'Water test · 1 reading' })).toHaveCount(1);
+});

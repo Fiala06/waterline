@@ -2,7 +2,7 @@
 	// Settings › Profile: your photo. Upload one (camera or library on a phone)
 	// with a round preview before it's saved, go back to the Google photo, or
 	// remove it for initials. Plain forms, so it works without scripts too.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { onMount } from 'svelte';
 	import { initialsOf } from './AccountMenu.svelte';

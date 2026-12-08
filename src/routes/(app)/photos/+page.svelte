@@ -3,7 +3,7 @@
 	// Photos (README → Screens §5): a month-grouped grid under 2px ink rules,
 	// with Upload in the toolbar. The shell carries the tank name and tabs.
 	import { onMount, tick, untrack } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import DateField from '$lib/components/DateField.svelte';
 	import { exifHint, exifToWhen, readFileExifDate, type ExifDate } from '$lib/exif';

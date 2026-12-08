@@ -2,7 +2,7 @@
 	// Setup › Sharing (#22, README § 13): an invite box with a 2px ink border, the
 	// people with access (owner first, each member with a role select and Remove,
 	// pending invites with Resend and Cancel), then whom reminders and alerts go to.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import { toast } from '$lib/ui.svelte';
 	let { data, form } = $props();

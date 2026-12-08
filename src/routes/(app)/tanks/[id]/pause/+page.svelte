@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Pause tasks (#172): the tank's tasks to hold back, and until when.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import DateField from '$lib/components/DateField.svelte';
 	import { fmtDate } from '$lib/time';

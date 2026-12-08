@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Create-a-tank form (setup step 2 and Tanks › Add tank). With `cancelHref`
 	// (Add tank) it becomes a card with Cancel + Create on desktop.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	let {
 		volUnit,
 		errors = {},

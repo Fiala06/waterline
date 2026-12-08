@@ -2,7 +2,7 @@
 	// Once after an update, on the dashboard: what's new since the version last
 	// seen, until Got it or See what's new (both remember it, and work without
 	// scripts). Each item links to its feature when its changelog line has a link.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { page } from '$app/state';
 	import Logo from './Logo.svelte';
 	let {

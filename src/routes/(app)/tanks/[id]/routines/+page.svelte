@@ -2,7 +2,7 @@
 	// Maintenance routines (#92): each a named sequence of log steps, built a
 	// step at a time (or from a Quick log favorite), with ↑ ↓ and Remove, and
 	// Run to walk through it. Works without scripts: Add a step is a link.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';

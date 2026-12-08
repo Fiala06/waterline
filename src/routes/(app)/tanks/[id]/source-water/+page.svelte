@@ -2,7 +2,7 @@
 	// Source water (#315): the tank's tap, well, RO or mix, each with its latest
 	// test beside the tank's latest readings and targets. A source's readings are
 	// never the tank's: no status, no alerts, not on shared pages.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import { refusal, keepValues } from '$lib/forms';
 	let { data, form } = $props();

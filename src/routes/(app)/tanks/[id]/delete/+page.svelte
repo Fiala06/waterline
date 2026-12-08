@@ -2,7 +2,7 @@
 	// Delete a tank for good (#304): an archived tank only, by its owner. What
 	// goes, a backup first, then its name typed out. Once it's gone, this
 	// device's offline copies of pages go too.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	let { data, form } = $props();
 	const r = $derived(refusal(form, 'delete'));

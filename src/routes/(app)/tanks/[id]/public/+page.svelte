@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Copier } from '$lib/copy.svelte';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { untrack } from 'svelte';
 	import { photoUrl } from '$lib/media';
 	import { refusal } from '$lib/forms';

@@ -6,7 +6,7 @@
 	// http address, no permission, no camera) or there are no scripts, the photo
 	// input posts to the server, which reads it with the same library; with
 	// scripts the photo is tried here first, so it only travels when it has to.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { onMount } from 'svelte';
 	import { NATIVE_FORMATS, normalizeBarcode, READ_FORMATS } from '$lib/barcode';
 	import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';

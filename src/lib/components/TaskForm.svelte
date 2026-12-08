@@ -3,7 +3,8 @@
 	// centered card; `compact` is the docked edit pane on the Tasks page (D5). A
 	// routine (#17) is a task that doses a product or feeds a food: marking it done
 	// logs that in History.
-	import { applyAction, enhance } from '$app/forms';
+	import { applyAction } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { busyEnhance } from '$lib/forms';
 	import { goto } from '$app/navigation';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';

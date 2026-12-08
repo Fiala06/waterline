@@ -2,7 +2,7 @@
 	// Settings › Server (redesign README § 16): the admin's page. A grid of its
 	// parts at the top, then each part as a heading over a 2px ink rule, with
 	// 13px labels over the fields and rows with 1px dividers.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { keepValues, refusal } from '$lib/forms';

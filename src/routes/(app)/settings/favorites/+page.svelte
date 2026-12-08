@@ -2,7 +2,7 @@
 	// Quick log favorites (#93): the keeper's usual entries, pinned on Quick add
 	// (and in ⌘K). Each opens its log form filled in; nothing is saved until
 	// they save. For one tank or every tank; in the order kept here.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { clearOnRedirect, closeOnRedirect } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';

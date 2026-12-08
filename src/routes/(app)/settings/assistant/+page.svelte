@@ -3,7 +3,7 @@
 	// the tanks you pick, over MCP or a JSON API: connected by signing in (steps
 	// per app), or with an access token made here. Read-only; no AI keys are
 	// stored and nothing is sent anywhere: the assistant asks.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { keepValues } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import CopyField from '$lib/components/CopyField.svelte';

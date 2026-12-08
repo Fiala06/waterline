@@ -5,7 +5,7 @@
 	// occurrence; the schedule after it stays the same. Below Skip this one,
 	// Done already (#162): done yesterday or on a day picked, so the next one
 	// counts from the day it was done.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { page } from '$app/state';
 	import DateField from './DateField.svelte';
 	import { skipTo, snoozeOptions } from '$lib/tasks';

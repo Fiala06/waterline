@@ -29,7 +29,7 @@ export const ui = $state({
 	/** signed-in user, so one account never sees or sends another's offline entries */
 	userId: null as string | null,
 	/** entries saved on this device, waiting to sync */
-	queue: [] as { id: string; title: string; tankId: string | null; error: string | null }[],
+	queue: [] as { id: string; title: string; tankId: string | null; error: string | null; /** can go back into its form ("Open to fix") */ fixable?: boolean }[],
 	/** a toast raised in the browser (e.g. "Saved on this phone") */
 	toast: null as { text: string; id: string | number; undo?: ToastUndo; view?: string } | null
 });

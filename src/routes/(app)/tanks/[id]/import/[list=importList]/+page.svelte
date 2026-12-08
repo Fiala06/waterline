@@ -2,7 +2,7 @@
 	// Bulk import, step 1: the template to fill in, what its columns take, and
 	// the file. Step 2 (ImportPreview) shows every row before anything is added.
 	// Past imports of this kind can be undone at the bottom.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import ImportColumns from '$lib/components/ImportColumns.svelte';

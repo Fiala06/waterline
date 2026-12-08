@@ -2,7 +2,7 @@
 	// Calibrate a doser's pump (#371): the rate from a timed run, what it doses
 	// at that rate, and past doses recalculated on the keeper's say, after a preview.
 	import { untrack } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import DateField from '$lib/components/DateField.svelte';
 	import { flowRate, rateText } from '$lib/dosers';
 	import { busyEnhance, refusal } from '$lib/forms';

@@ -3,7 +3,7 @@
 	// that are fine are ticked; rows the tank (or History) already has wait for
 	// a tick; rows with a problem and the template's own examples are listed
 	// but can't be. Another tank's rows (an export's) are only counted.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { untrack } from 'svelte';
 	import { countOf, isHistoryKind } from '$lib/imports';
 	import type { ImportKind } from '$lib/types';

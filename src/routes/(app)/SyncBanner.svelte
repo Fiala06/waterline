@@ -3,9 +3,9 @@
 	// through to Waterline, or waiting for the next try, and entries the server
 	// refused (#225). It syncs when the connection comes back or the app is reopened.
 	// Out of the shell (#362).
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { discard, flushQueue, refreshQueue, retry } from '$lib/offline';
+	import { discard, flushQueue, openToFix, refreshQueue, retry } from '$lib/offline';
 	import { toast, ui } from '$lib/ui.svelte';
 	import type { LayoutData } from './$types';
 
@@ -62,6 +62,13 @@
 			invalidateAll();
 		}
 	}
+	/** Back into its form, as a draft, to put right what the server refused (#391) */
+	async function fixEntry(id: string) {
+		const fix = await openToFix(id);
+		if (!fix) return;
+		if (fix.photos) toast('Its photos need adding again.');
+		await goto(fix.href, { invalidateAll: true });
+	}
 </script>
 
 {#if !ui.online || waiting}
@@ -90,6 +97,7 @@
 				<li>
 					<span class="u-text"><span class="u-title">{q.title}{inTank(q.tankId)}</span><span class="u-why">{q.error}</span></span>
 					<span class="u-actions">
+						{#if q.fixable}<button type="button" class="btn" onclick={() => fixEntry(q.id)}>Open to fix<span class="sr-only"> {q.title}</span></button>{/if}
 						<button type="button" class="btn" onclick={() => retryEntry(q.id)}>Retry<span class="sr-only"> {q.title}</span></button>
 						<button type="button" class="btn" onclick={() => discard(q.id)}>Discard<span class="sr-only"> {q.title}</span></button>
 					</span>
@@ -148,6 +156,7 @@
 	}
 	.unsynced .u-actions {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 8px;
 	}
 	.unsynced .btn {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Customize this dashboard (#94): a few light choices, kept on the account;
 	// Reset brings the defaults back. Out of the dashboard (#362).
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { customized, DASHBOARD_SECTIONS, MAX_PRIORITY, type DashboardChoices } from '$lib/dashboard';
 	import { shortName } from '$lib/params';
 	import type { PageData } from './$types';

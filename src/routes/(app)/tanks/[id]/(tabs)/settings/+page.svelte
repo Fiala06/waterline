@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import Tip from '$lib/components/Tip.svelte';
 	import { TIPS } from '$lib/tips';

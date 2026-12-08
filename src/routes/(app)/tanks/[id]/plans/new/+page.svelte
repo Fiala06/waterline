@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Start a plan (#177): the steps, each to keep or leave out, rename and re-time,
 	// with the dates it works out to, then the routines to hold back. Works without scripts.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import { planDays, stepText } from '$lib/plans';

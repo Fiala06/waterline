@@ -2,7 +2,7 @@
 	import SortMenu from '$lib/components/SortMenu.svelte';
 	// Equipment (README → Screens §7): cards with a 2px ink top rule, the type as a
 	// kicker, the name, spec tags, a meta line and Log service / Details.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import DateField from '$lib/components/DateField.svelte';
 	import RunFor from '$lib/components/RunFor.svelte';

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Log plant health (#85): the plants, what they're doing as chips (✓ Thriving,
 	// ▲ Melting, ✕ Removed…), when, a note and photos. Works without scripts.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import DateField from '$lib/components/DateField.svelte';

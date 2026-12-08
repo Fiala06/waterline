@@ -4,7 +4,7 @@
 	// rule with 1px dividers. A water-change or test task that opens its log form
 	// says so ("Log water change", #271), and the setup review (#30) is a Review
 	// that opens its page.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { markDone } from '$lib/splash';
 	import { page } from '$app/state';
 	import { amountText, cadenceText, dueInfo, formDoneLabel, intervalText } from '$lib/tasks';

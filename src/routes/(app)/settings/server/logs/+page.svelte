@@ -2,7 +2,7 @@
 	// Server settings › Logs (redesign README § 16): what went wrong on this
 	// server (and, when turned up, what it did), newest first; a reference from
 	// an error page finds its entry. Works without scripts.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	let { data } = $props();
 

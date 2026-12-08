@@ -3,7 +3,7 @@
 	// in from the tank: its size and volumes, the latest readings and targets, and
 	// saved products with a strength. Everything is in the keeper's units.
 	import { untrack } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import { page } from '$app/state';
 	import { hscroll } from '$lib/actions';

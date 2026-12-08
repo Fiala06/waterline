@@ -3,7 +3,7 @@
 	// each row with its name, the when (✕/▲), tank · cadence, Done and Snooze ▾
 	// (on tasks due within a day). On desktop the selected task edits in a pane.
 	import { remindAtText } from '$lib/remind-time';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { markDone } from '$lib/splash';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';

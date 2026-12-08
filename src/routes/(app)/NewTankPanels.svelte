@@ -2,7 +2,7 @@
 	// A new tank's panels on the dashboard (#362: out of the dashboard): the ask
 	// when a new tank's readings look like a cycle (#68), the cycle itself, and
 	// Getting started (#82), ticked off from the tank's data.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import ReminderDelivery from '$lib/components/ReminderDelivery.svelte';
 	import Sparkline from '$lib/components/Sparkline.svelte';
 	import type { PageData } from './$types';

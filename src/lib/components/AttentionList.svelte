@@ -5,7 +5,7 @@
 	// then near-limit ones, each with its recent readings over the target band
 	// and the big value; then the water change when it's due or over, and any
 	// overdue task, each with Done. Status is the glyph and word, never a tint.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { page } from '$app/state';
 	import { markDone } from '$lib/splash';
 	import type { StatusLevel } from '$lib/status';

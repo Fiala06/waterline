@@ -2,7 +2,7 @@
 	// A step a reading suggests (#179), under it in Needs attention and on the
 	// test's page: what and why, the step with a tap (never on its own), and
 	// Don't suggest this, which switches the rule off for the tank, with Undo.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { page } from '$app/state';
 	import type { Suggestion } from '$lib/suggestions';
 

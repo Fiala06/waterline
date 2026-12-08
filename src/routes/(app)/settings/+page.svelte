@@ -20,7 +20,7 @@
 <script lang="ts">
 	// Settings (redesign README § 15): one page of sections, each a heading over a
 	// 2px ink rule and rows with 1px dividers. Changes save as they're made.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import SectionLink from '$lib/components/SectionLink.svelte';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import { invalidateAll } from '$app/navigation';

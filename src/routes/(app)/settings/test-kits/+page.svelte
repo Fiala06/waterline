@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Settings › Test kits (#21): a kit for each parameter, its steps one per line
 	// with the waits read off the end ("Wait 5 min"), presets to start from.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { clearOnRedirect, closeOnRedirect } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';

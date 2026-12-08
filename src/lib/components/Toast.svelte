@@ -2,7 +2,7 @@
 	// The toast (redesign README → Global overlays): bottom-centre, ink
 	// background. "✓ Saved 7 readings · 1 out of range" hides after 2.8s; one
 	// with Undo or View ("… · Undo") stays about 6s, and Esc dismisses it.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { page } from '$app/state';
 	import type { ToastUndo } from '$lib/ui.svelte';
 	let {

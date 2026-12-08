@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Log health: the animals, the symptoms as chips, a treatment, and how it stands
 	// (▲ Watching, ▲ Treating, ✓ Recovered, ✕ Lost). Works without scripts.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import DateField from '$lib/components/DateField.svelte';

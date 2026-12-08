@@ -1,6 +1,6 @@
 <script lang="ts">
 	// A test of a source (#315): the tank's parameters in its units, any of them.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal, keepValues } from '$lib/forms';
 	let { data, form } = $props();
 	const r = $derived(refusal(form, 'test'));

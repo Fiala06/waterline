@@ -3,7 +3,7 @@
 	// dated notes, and the dosing and feeding routines with Done: on Notes &
 	// routines (/tanks/[id]) and again at the end of Setup › Details. Each is a
 	// section head over a 2px ink rule with rows divided by 1px lines.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import EmptyState from './EmptyState.svelte';
 	import RemindMe from './RemindMe.svelte';
 	import type { TankDetails } from '$lib/server/tank-details';

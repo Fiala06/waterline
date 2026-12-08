@@ -3,7 +3,7 @@
 	// plant's status). Choose what each means once, and every row with it is
 	// read that way; the file is checked again. A plain form, so it works
 	// without scripts (Check again). The columns picked stay as they are.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 
 	interface Word {
 		key: string;

@@ -2,7 +2,7 @@
 	// The lightbox (README → Photos): prev/next with the arrow keys, the date
 	// and entry, Set as cover and Delete. The stage is dark in both themes; the
 	// panel, caption and sheet use the normal theme colors.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { keepValues, refusal } from '$lib/forms';
 	import { goto } from '$app/navigation';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Cylinder refills (#368): when the CO₂ cylinder was last refilled, how long
 	// a fill lasts, a form to log a refill, the alert, and the refills logged.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import DateField from '$lib/components/DateField.svelte';
 	import { busyEnhance, refusal } from '$lib/forms';
 	let { data, form } = $props();

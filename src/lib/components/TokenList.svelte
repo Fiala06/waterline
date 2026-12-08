@@ -2,7 +2,7 @@
 	// The tokens under Connected (#268: AI assistant and Sensors): each with its
 	// name, what it reaches and when it was last used, Tanks to change which
 	// tanks (a link that opens it without scripts) and Revoke.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { closeOnRedirect } from '$lib/forms';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import TankChecks from '$lib/components/TankChecks.svelte';

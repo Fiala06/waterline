@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tankTypeLabel } from '$lib/types';
 	import Tip from '$lib/components/Tip.svelte';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import CustomParamSheet from '$lib/components/CustomParamSheet.svelte';
 	import { TEST_CADENCES } from '$lib/status';

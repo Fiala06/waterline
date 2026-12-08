@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Add / edit an expense (#7), with its receipt (#8): a photo or a PDF.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { busyEnhance } from '$lib/forms';
 	import ConfirmDelete from './ConfirmDelete.svelte';
 	import DateField from './DateField.svelte';

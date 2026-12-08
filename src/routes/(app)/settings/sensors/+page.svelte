@@ -3,7 +3,7 @@
 	// it may add and to which tanks, examples for curl, ESPHome and Home
 	// Assistant, devices Waterline reads itself from their own web page, and
 	// what's come in.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { untrack } from 'svelte';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import CopyField from '$lib/components/CopyField.svelte';

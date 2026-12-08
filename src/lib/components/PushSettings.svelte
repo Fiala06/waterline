@@ -2,7 +2,7 @@
 	// Push notifications (#16), under Settings › Notifications: this device
 	// (Web Push, needs scripts and HTTPS), every device that has it, an ntfy
 	// topic, and a test. Removing a device, ntfy and the test work without scripts.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { keepValues, refusal } from '$lib/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { onMount } from 'svelte';

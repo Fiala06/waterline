@@ -2,7 +2,7 @@
 	// Livestock (README → Screens §6): a table of species with inline − / + counts,
 	// past livestock with Restore, and a 240px column of equipment and recent changes.
 	import { reloadWhilePhotosPending } from '$lib/photos-pending.svelte';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import ImportButton from '$lib/components/ImportButton.svelte';

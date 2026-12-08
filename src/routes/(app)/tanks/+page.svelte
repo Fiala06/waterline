@@ -4,7 +4,7 @@
 	// tag and a next-task tag, then a meta line; a dashed Add tank tile; then
 	// Archived, with Restore. The desktop title and "+ Add tank" are the shell's.
 	import { tankTypeLabel } from '$lib/types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import TankThumb from '$lib/components/TankThumb.svelte';

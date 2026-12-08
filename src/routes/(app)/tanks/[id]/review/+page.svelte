@@ -2,7 +2,7 @@
 	// Review tank setup (#30): the four parts, each with ✓ Still right and Edit,
 	// and All still right at the end. Every button is a form, so it works
 	// without scripts too.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { keepValues } from '$lib/forms';
 
 	let { data } = $props();

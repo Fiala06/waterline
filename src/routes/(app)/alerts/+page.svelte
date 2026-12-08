@@ -5,7 +5,7 @@
 	// Snooze ▾ and Mark done, as on Tasks) and the admin's update notice, for
 	// every tank or one, all or unread. Opening an alert marks it read on the
 	// way; without JavaScript the links and forms still work.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { hscroll } from '$lib/actions';

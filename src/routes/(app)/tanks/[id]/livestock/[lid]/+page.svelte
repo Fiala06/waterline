@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A pet's page ("Captain · Betta"), or a species' group: its photo, name,
 	// where it came from, notes and History. Naming one of a group moves it out onto its own page.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { onMount } from 'svelte';
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';

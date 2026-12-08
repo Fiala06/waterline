@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Import & export (redesign README § 15): scope, format, a build with its
 	// progress, then the download; and a spreadsheet in, one kind at a time.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { keepValues, refusal } from '$lib/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { untrack } from 'svelte';

@@ -2,7 +2,7 @@
 	// G7 · Add a custom parameter to a tank. On the targets page, and in the
 	// water test form ("+ Add parameter"), where `onadded` keeps the test in
 	// progress on screen instead of following the action back to the targets page.
-	import { applyAction, enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import Sheet from './Sheet.svelte';
 	import { paramStatus, statusMedium } from '$lib/status';
@@ -75,7 +75,7 @@
 			reset();
 			await onadded();
 		} else {
-			await applyAction(result);
+			await update(); // an error: its page, or "Not saved" when there was no answer (#391)
 		}
 	};
 </script>

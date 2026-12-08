@@ -34,6 +34,9 @@ function store(key: string, s: Stored | null) {
 
 export const clearDraft = (key: string) => store(key, null);
 
+/** Put an entry's fields in a form's draft, so opening the form shows them (a refused offline entry, #391). */
+export const saveDraft = (key: string, fields: [string, string][]) => store(key, { at: Date.now(), fields });
+
 /** On sign-out, so a shared device keeps nothing of the last person's. */
 export function clearAllDrafts() {
 	try {

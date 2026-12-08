@@ -2,7 +2,7 @@
 	// "Remind me about this tank": what, and when (tomorrow, in 3 days, next
 	// week, in 2 weeks, or a date). Saved as a one-off task, so it's in Tasks
 	// and its reminder email comes like any other.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { onMount, untrack } from 'svelte';
 	import DateField from './DateField.svelte';

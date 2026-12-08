@@ -2,7 +2,7 @@
 	// Wish list (#24): what's planned for the tank, with a note, a price or a link.
 	// Add to tank puts an item in Livestock, Plants or Equipment with the usual
 	// History entry, and can log the purchase in Spending. Owners edit; others read.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import SpeciesInput from '$lib/components/SpeciesInput.svelte';

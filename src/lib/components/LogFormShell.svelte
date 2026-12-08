@@ -4,7 +4,7 @@
 	// saved), the hidden fields, the head (tank, type chips, title, When), the
 	// draft banner, the photo's date, the reminder's check-row, Save and Delete.
 	import { onMount, type Snippet } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { queueable } from '$lib/offline';
 	import { clearDraft, logDraft, type Restored } from '$lib/draft';
 	import { ui } from '$lib/ui.svelte';
@@ -141,7 +141,8 @@
 		closeHref: () => closeHref,
 		timeZone,
 		busy: (b) => (busy = b),
-		onsaved: () => draftKey && clearDraft(draftKey)
+		onsaved: () => draftKey && clearDraft(draftKey),
+		draftKey: () => draftKey
 	})}
 	use:logDraft={{ key: mode === 'new' ? draftKey : null, onrestore, watch: when }}
 >

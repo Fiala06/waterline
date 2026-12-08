@@ -4,7 +4,7 @@
 	// a − n + stepper and a type select; "Paste a list" takes `6 Neon tetra`,
 	// `Otocinclus x 5` or `Amano shrimp, 3` and shows how each line was read.
 	// Without scripts, the typed list alone does the same (the server parses it).
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { busyEnhance } from '$lib/forms';
 	import { onMount, untrack } from 'svelte';
 	import DateField from './DateField.svelte';

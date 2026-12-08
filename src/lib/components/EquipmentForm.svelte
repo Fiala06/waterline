@@ -1,6 +1,6 @@
 <script lang="ts">
 	// T3 · Add / edit equipment. Fields adapt to the type.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { busyEnhance } from '$lib/forms';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import DateField from '$lib/components/DateField.svelte';

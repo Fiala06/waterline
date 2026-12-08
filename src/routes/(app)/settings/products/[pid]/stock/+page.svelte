@@ -2,7 +2,7 @@
 	// A saved product's stock (#318): what's left, how that's known (measured,
 	// or estimated from the doses logged in mL since), refills, the low mark and
 	// its alert, and the log.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import { refusal, keepValues } from '$lib/forms';
 	let { data, form } = $props();

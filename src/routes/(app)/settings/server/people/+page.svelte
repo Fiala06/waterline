@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Server settings › People (#27): invite someone, the people on the server
 	// with what an admin can do about each, and invitations with Resend and Revoke.
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import { toast } from '$lib/ui.svelte';
 	import { refusal } from '$lib/forms';

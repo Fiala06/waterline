@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **Offline, nothing ends on an error page.** Mark done, Snooze, a count change or any other save with no signal now says "You're offline. Not saved." and leaves the page as it was, so you can try again. New log entries are still kept on the device and synced later: [Tasks](/tasks).
+- **An entry that couldn't sync says why.** When the server turns down an entry saved offline, the list shows its reason ("Logs can't be in the future.") instead of a general message, and Open to fix puts the entry back in its form with what you typed: [Dashboard](/).
 - **A mistyped number is refused, not saved as empty.** A target or a tank's volume typed as "6..5" used to be cleared while the page said it was saved. It now stays as typed with "Enter a number." on its field, and so does a number that could be read two ways, like "1,000". A decimal comma ("6,8") still works: [Parameters & targets](/tanks/current/targets).
 
 ## 1.25.2 · 2026-11-29

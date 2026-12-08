@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { reloadWhilePhotosPending } from '$lib/photos-pending.svelte';
 	import WorthChecking from '$lib/components/WorthChecking.svelte';
-	import { enhance } from '$app/forms';
+	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
 	import { getContext, onDestroy } from 'svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
