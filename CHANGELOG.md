@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+## 1.26.0 · 2026-12-08
+
 - **Undo a deleted entry.** Deleting a water test or any other log entry now shows Undo on the toast, which brings it back with its readings and photos; it can be undone for ten minutes: [History](/history).
 - **Log a favorite in one tap.** A Quick log favorite with everything it needs (a water change's amount, a dose's product and amount, a feeding's food, maintenance's tasks) has Log now in Quick add: it's saved at once, marks a due reminder done as the form would, and Undo on the toast takes it back. Open Log to find it: [Settings › Quick log favorites](/settings/favorites).
 - **Log again, or pin an entry.** A water change, dose, feeding or maintenance entry's page has Log again, which opens its form filled in the same way, and Pin as favorite, which adds it to your Quick log favorites without typing it again: [History](/history).
