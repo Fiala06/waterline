@@ -324,16 +324,20 @@ test('a refused offline entry shows why, and "Open to fix" puts it back in its f
 	const tankId = new URL(page.url()).searchParams.get('tank')!;
 	await open(page, `/entries/test/new?tank=${tankId}`);
 	let answer: 'dead' | 'refuse' | 'through' = 'dead';
+	let posts = 0;
 	// a form's refusal as the app sends it: the action's data, serialized
 	const refused = JSON.stringify([{ refused: 1 }, { form: 2, message: 3, errors: 4, values: 4 }, 'entry', "Logs can't be in the future.", {}]);
 	await page.route('**/entries/test/new**', (r) => {
 		if (r.request().method() !== 'POST' || answer === 'through') return r.fallback();
+		posts++;
 		if (answer === 'dead') return r.abort('connectionfailed');
 		return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ type: 'failure', status: 400, data: refused }) });
 	});
 	await page.getByLabel('pH', { exact: true }).fill('6.9');
 	await page.getByRole('button', { name: 'Save 1 reading' }).click();
 	await expect(page.getByText('1 entry waiting')).toBeVisible();
+	// the form's post, then the sync the dashboard tries on opening: both lost on the way
+	await expect.poll(() => posts).toBe(2);
 
 	answer = 'refuse';
 	await page.reload();

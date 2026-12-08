@@ -52,6 +52,6 @@ test("Tasks, More and the Tanks list keep to the tank you're on", async ({ page 
 
 	// a tank's card on Tanks opens its Overview, as every other link to a tank does
 	await open(page, '/tanks');
-	await page.locator('a.tank', { hasText: 'Shrimp 10' }).click();
+	await page.locator('.card a.tank', { hasText: 'Shrimp 10' }).click();
 	await expect(page).toHaveURL(new RegExp(`/\\?tank=${second}$`));
 });
