@@ -1,8 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import { ALGAE_SEVERITY, ALGAE_TYPES } from '$lib/plants';
-import { todayInZone, utcToZoned } from '$lib/time';
+import { todayInZone } from '$lib/time';
 import { setFlash } from '$lib/server/flash';
-import { refuse, str } from '$lib/server/forms';
+import { refuse, str, openedWhen } from '$lib/server/forms';
 import { logAlgae } from '$lib/server/log-plants';
 import { photoFiles, photoHints, storePhotos, whenAndPhotos } from '$lib/server/photos';
 import { safeReturn } from '$lib/server/redirect';
@@ -21,7 +21,8 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 		types: ALGAE_TYPES,
 		severities: ALGAE_SEVERITY,
 		today: todayInZone(user.timeZone),
-		now: utcToZoned(new Date(), user.timeZone),
+		// now, or the day and time picked in Quick add (#387)
+		now: openedWhen(url, user.timeZone),
 		from: safeReturn(url.searchParams.get('from'), `/?tank=${tank.id}`),
 		// "How does it look now?" after a course (#174): the same algae, picked
 		algae: ALGAE_TYPES.find((t) => t === url.searchParams.get('algae')) ?? null

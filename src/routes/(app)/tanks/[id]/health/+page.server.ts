@@ -1,8 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import { bySpecies, HEALTH_OUTCOMES, HEALTH_SYMPTOMS, livestockLabel } from '$lib/livestock';
-import { todayInZone, utcToZoned } from '$lib/time';
+import { todayInZone } from '$lib/time';
 import { setFlash } from '$lib/server/flash';
-import { parseWhen, refuse, str } from '$lib/server/forms';
+import { parseWhen, refuse, str, openedWhen } from '$lib/server/forms';
 import { healthValues, logHealth } from '$lib/server/log-livestock';
 import { safeReturn } from '$lib/server/redirect';
 import { listLivestock } from '$lib/server/specs';
@@ -16,7 +16,8 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = ({ locals, params, url }) => {
 	const user = locals.user!;
 	const tank = getTank(user.id, params.id, 'log');
-	const now = utcToZoned(new Date(), user.timeZone);
+	// now, or the day and time picked in Quick add (#387)
+	const now = openedWhen(url, user.timeZone);
 	return {
 		tank: { id: tank.id, name: tank.name },
 		livestock: bySpecies(listLivestock(user.id, tank.id)).map((l) => ({ id: l.id, label: livestockLabel(l), count: l.count })),

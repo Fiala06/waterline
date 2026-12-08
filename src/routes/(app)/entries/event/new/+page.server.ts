@@ -31,8 +31,12 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 		redirect(303, `${url.pathname}?${url.searchParams}`);
 	}
 	const tank = getTank(user.id, tankId, 'log');
-	// Health has its own page
-	if (url.searchParams.get('category') === 'health') redirect(303, `/tanks/${tank.id}/health`);
+	// Health has its own page, which opens on the day and time picked here (#387)
+	if (url.searchParams.get('category') === 'health') {
+		const q = new URLSearchParams();
+		for (const k of ['date', 'time', 'from']) if (url.searchParams.get(k)) q.set(k, url.searchParams.get(k)!);
+		redirect(303, `/tanks/${tank.id}/health${q.size ? `?${q}` : ''}`);
+	}
 	const category = parseCategory(url.searchParams.get('category'));
 	const date = url.searchParams.get('date');
 	const time = url.searchParams.get('time');

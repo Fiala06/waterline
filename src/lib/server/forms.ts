@@ -4,7 +4,7 @@ import type { Refusal } from "$lib/forms";
 import { TANK_TYPES, type TankType } from "./db/schema";
 import { scheduleHours } from "$lib/equipment";
 import { GROWING_STYLES, type GrowingStyle } from "$lib/types";
-import { isDate, isTime, isValidTimeZone, zonedToUtc } from "$lib/time";
+import { isDate, isTime, isValidTimeZone, utcToZoned, zonedToUtc } from "$lib/time";
 import { parseNumber, toStored, type UnitPrefs } from "$lib/units";
 
 export const str = (form: FormData, key: string) =>
@@ -171,6 +171,18 @@ export function parseWhen(
   if (at.getTime() > Date.now() + 2 * 60_000)
     return { error: "Logs can't be in the future." };
   return { at: at.toISOString() };
+}
+
+/**
+ * The day and time a form opens on: the ones picked in Quick add and carried
+ * in the address (?date=&time=, #387), else now in the keeper's time zone.
+ */
+export function openedWhen(url: URL, timeZone: string): { date: string; time: string } {
+  const date = url.searchParams.get("date") ?? "";
+  const time = url.searchParams.get("time") ?? "";
+  if (isDate(date) && isTime(time)) return { date, time };
+  const now = utcToZoned(new Date(), timeZone);
+  return { date: now.date, time: now.time };
 }
 
 export function parseTimeZone(value: string, fallback: string) {

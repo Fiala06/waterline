@@ -63,14 +63,15 @@
 	const pinned = $derived(favorites.filter((f) => !f.tankId || f.tankId === tankId));
 	const runnable = $derived(routines.filter((r) => r.tankId === tankId));
 
-	function href(path: string, params: Record<string, string> = {}) {
+	/** A form's address, with the tank (unless it's in the path already) and the day and time picked here */
+	function href(path: string, params: Record<string, string> = {}, withTank = true) {
 		const q = new URLSearchParams(params);
-		if (tankId) q.set('tank', tankId);
+		if (tankId && withTank) q.set('tank', tankId);
 		if (when) {
 			q.set('date', when.date);
 			q.set('time', when.time);
 		}
-		return `${path}?${q}`;
+		return q.size ? `${path}?${q}` : path;
 	}
 
 	// the other kinds, and importing: one grid of the same tiles, 3 across
@@ -226,7 +227,7 @@
 			<h3 class="more-label" id="qa-more">More</h3>
 			<div class="tiles">
 				{#each more as m (m.label)}
-					<a class="tile" class:hide-desk={'phone' in m} href={'to' in m ? m.to(tankId ?? '') : href('/entries/event/new', { category: m.category })} onclick={() => (open = false)}>
+					<a class="tile" class:hide-desk={'phone' in m} href={'to' in m ? href(m.to(tankId ?? ''), {}, false) : href('/entries/event/new', { category: m.category })} onclick={() => (open = false)}>
 						<CategoryIcon kind={m.category} size={32} />
 						<span>{m.label}</span>
 					</a>

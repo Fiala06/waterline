@@ -1,7 +1,7 @@
 import { PLANT_OBSERVATIONS } from '$lib/plants';
-import { todayInZone, utcToZoned } from '$lib/time';
+import { todayInZone } from '$lib/time';
 import { setFlash } from '$lib/server/flash';
-import { refuse, str } from '$lib/server/forms';
+import { refuse, str, openedWhen } from '$lib/server/forms';
 import { logPlantHealth, plantHealthValues } from '$lib/server/log-plants';
 import { photoFiles, photoHints, storePhotos, whenAndPhotos } from '$lib/server/photos';
 import { goBack, safeReturn } from '$lib/server/redirect';
@@ -22,7 +22,8 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 		preselect: url.searchParams.get('plant'),
 		observations: PLANT_OBSERVATIONS,
 		today: todayInZone(user.timeZone),
-		now: utcToZoned(new Date(), user.timeZone),
+		// now, or the day and time picked in Quick add (#387)
+		now: openedWhen(url, user.timeZone),
 		from: safeReturn(url.searchParams.get('from'), `/tanks/${tank.id}/plants`)
 	};
 };
