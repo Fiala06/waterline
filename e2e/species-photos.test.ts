@@ -60,11 +60,11 @@ test('plants and livestock get a species photo with its credit, and can have you
 	await expect(fern.locator('img')).toHaveAttribute('src', /^\/stock\//);
 
 	// livestock: the species photo in the list and on its page
-	await open(page, `/tanks/${tankId}/livestock/several`);
-	await page.getByLabel('Search species').fill('neon tetra');
-	await page.getByRole('button', { name: /^Neon tetra/ }).first().click();
-	await page.getByRole('button', { name: /^Add 1 animal/ }).click();
-	await expect(page.getByRole('status')).toContainText('✓ Added 1 animal');
+	await open(page, `/tanks/${tankId}/livestock/new`);
+	await page.getByRole('combobox', { name: 'Species' }).fill('neon tet');
+	await page.getByRole('option', { name: /Neon tetra/ }).first().click();
+	await page.getByRole('button', { name: 'Add', exact: true }).last().click();
+	await expect(page.getByRole('status')).toContainText('✓ Added 1 Neon tetra');
 	await expect(page.locator('.lthumb').first()).toHaveAttribute('src', /^\/stock\//, { timeout: 15_000 });
 	await page.getByRole('link', { name: 'Neon tetra' }).first().click();
 	await expect(page.getByText('Species photo: Jane Doe · CC BY 2.0 ·')).toBeVisible();

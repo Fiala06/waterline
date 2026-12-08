@@ -70,7 +70,6 @@ const TANK_TITLES: Record<string, string> = {
 	'plants/health': 'Log plant health',
 	algae: 'Log algae',
 	'livestock/new': 'Add livestock',
-	'livestock/several': 'Add several',
 	'plants/several': 'Add several plants',
 	remind: 'Remind me',
 	pause: 'Pause tasks',

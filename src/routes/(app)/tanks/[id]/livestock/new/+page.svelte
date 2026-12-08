@@ -1,39 +1,28 @@
 <script lang="ts">
 	import { enhance } from '$lib/enhance';
 	import { refusal } from '$lib/forms';
-	import { untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import DateField from '$lib/components/DateField.svelte';
 	import FormBar from '$lib/components/FormBar.svelte';
-	import SpeciesInput from '$lib/components/SpeciesInput.svelte';
+	import LivestockRow from '$lib/components/LivestockRow.svelte';
 	let { data, form } = $props();
 	const r = $derived(refusal(form, 'add'));
 	const v = (k: string) => String(r.values[k] ?? '');
-	let kind = $state<'fish' | 'invert' | 'coral'>('fish');
-	let count = $state(1);
 	let addedAt = $state(untrack(() => data.today));
 
-	// Care (#20): once a species is picked, its ranges and what to check against this tank, from FishBase when the server has it
-	let picked = $state<{ s: string; name: string } | null>(null);
-	let care = $state<{ care: { line: string; source: { name: string; url: string; license: string; licenseUrl: string } } | null; warnings: string[] } | null>(null);
-	let seq = 0;
-	$effect(() => {
-		const p = picked;
-		const n = Number(count) || 1;
-		if (!p) {
-			care = null;
-			return;
-		}
-		const my = ++seq;
-		const t = setTimeout(async () => {
-			try {
-				const r = await fetch(`/api/species/care?${new URLSearchParams({ s: p.s, name: p.name, count: String(n), tank: data.tank.id })}`);
-				if (my === seq && r.ok) care = await r.json();
-			} catch {
-				/* offline: no hints */
-			}
-		}, 150);
-		return () => clearTimeout(t);
-	});
+	// one row per species (#402); "Add another row" needs scripts, without them the form sends its one row
+	let js = $state(false);
+	onMount(() => (js = true));
+	let next = 1;
+	let rows = $state<{ key: string; initial: Record<string, string> }[]>(
+		untrack(() => [{ key: '0', initial: { name: v('name'), scientificName: v('scientificName'), count: v('count'), kind: v('kind') } }])
+	);
+	async function addRow() {
+		const key = String(next++);
+		rows.push({ key, initial: {} });
+		await tick();
+		document.getElementById(`species-${key}`)?.focus();
+	}
 </script>
 
 <svelte:head><title>Add livestock · {data.tank.name}</title></svelte:head>
@@ -43,40 +32,46 @@
 	<FormBar title="Add livestock" cancelHref="/tanks/{data.tank.id}/livestock" saveLabel="Add" />
 	<div class="body">
 		{#if r.message}<p class="banner banner-bad" role="alert">✕ {r.message}</p>{/if}
-		<div class="segmented" role="group" aria-label="Kind">
-			<label><input type="radio" name="kind" value="fish" bind:group={kind} />Fish</label>
-			<label><input type="radio" name="kind" value="invert" bind:group={kind} />Invert</label>
-			<label><input type="radio" name="kind" value="coral" bind:group={kind} />Coral</label>
-		</div>
-
-		{#key kind}<SpeciesInput {kind} water={data.water} initialName={v('name')} initialScientific={v('scientificName')} invalid={!!r.message} onpick={(p) => (picked = p)} />{/key}
-		{#if care && (care.care || care.warnings.length)}
-			<div class="care" aria-live="polite">
-				{#if care.care}
-					<p class="care-line"><b>{picked?.name}</b> · {care.care.line}</p>
-				{/if}
-				{#each care.warnings as w (w)}<p class="care-warn">{w}</p>{/each}
-				{#if care.care}
-					<p class="care-src">Care ranges from <a href={care.care.source.url} target="_blank" rel="noopener noreferrer">{care.care.source.name}</a> · <a href={care.care.source.licenseUrl} target="_blank" rel="noopener noreferrer">{care.care.source.license}</a></p>
-				{/if}
-			</div>
+		{#each rows as row, i (row.key)}
+			<LivestockRow
+				key={row.key}
+				n={i + 1}
+				numbered={rows.length > 1}
+				tankId={data.tank.id}
+				water={data.water}
+				initial={row.initial}
+				invalid={!!r.message && !r.errors.paid}
+				onremove={rows.length > 1 ? () => rows.splice(i, 1) : undefined}
+			/>
+		{/each}
+		{#if js}
+			<button type="button" class="btn another" onclick={addRow}>+ Add another row</button>
 		{/if}
 
-		<!-- T5: Count and Added side by side -->
 		<div class="pair">
-			<div class="field">
-				<label class="label" for="count-in">Count</label>
-				<div class="count-stepper">
-					<!-- typing makes it a string, hence Number() -->
-					<button type="button" aria-label="Fewer" disabled={Number(count) <= 1} onclick={() => (count = Math.max(1, Number(count) - 1))}>−</button>
-					<input id="count-in" name="count" inputmode="numeric" bind:value={count} />
-					<button type="button" aria-label="More" onclick={() => (count = (Number(count) || 0) + 1)}>+</button>
-				</div>
-			</div>
 			<div class="field">
 				<label class="label" for="added">Added</label>
 				<DateField name="addedAt" id="added" bind:value={addedAt} label="Added" today={data.today} max={data.today} required />
 			</div>
+			{#if data.paid}
+				<div class="field">
+					<label class="label" for="paid">Paid · optional</label>
+					<div class="money">
+						<span class="sym" aria-hidden="true">{data.paid.symbol}</span>
+						<input
+							class="input"
+							id="paid"
+							name="paid"
+							inputmode="decimal"
+							autocomplete="off"
+							placeholder="0.00"
+							defaultValue={v('paid')}
+							aria-invalid={!!r.errors.paid}
+							aria-describedby="paid-hint"
+						/>
+					</div>
+				</div>
+			{/if}
 		</div>
 
 		<fieldset class="field">
@@ -89,11 +84,11 @@
 
 		<div class="field">
 			<label class="label" for="source">Source · optional</label>
-			<input class="input" id="source" name="source" maxlength="120" placeholder="Store, breeder, price" />
+			<input class="input" id="source" name="source" maxlength="120" placeholder="Store, breeder" />
 		</div>
 
-		<p class="hint">
-			Adds a "Livestock added" entry to History. The species list is bundled with the app and works offline; custom names are always
+		<p class="hint" id="paid-hint">
+			Adds a "Livestock added" entry to History{#if data.paid}, and what you paid to Spending{/if}. The species list is bundled with the app and works offline; custom names are always
 			allowed.
 		</p>
 	</div>
@@ -125,60 +120,31 @@
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: 12px;
 	}
-	/* T5: the stepper fills its half, as tall as the inputs */
-	.count-stepper {
-		display: flex;
-		width: 100%;
-		height: 52px;
-		padding: 0 4px;
-		background: var(--surface);
-		border-color: var(--border);
+	/* the currency before the amount, inside the field (as on Add expense) */
+	.money {
+		position: relative;
 	}
-	.count-stepper input {
-		flex: 1;
-		align-self: stretch;
-		width: 0;
-		font-size: 18px;
-		font-weight: 700;
+	.money .sym {
+		position: absolute;
+		left: 14px;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--text-muted);
+		font-weight: 600;
+		pointer-events: none;
 	}
-	.count-stepper button {
-		font-size: 22px;
-		color: var(--text-2);
-		border-radius: 0;
+	.money .input {
+		padding-left: 34px;
 	}
-	.count-stepper button:disabled {
-		color: var(--placeholder);
+	.another {
+		align-self: flex-start;
+		min-height: 44px;
 	}
 	.hint {
 		margin: 0;
 		font-size: 13px;
 		color: var(--text-faint);
 		line-height: 1.5;
-	}
-	/* care (#20): a plain block under the species, warnings in bold with their ▲ */
-	.care {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		padding: 10px 12px;
-		border-left: 2px solid var(--ink);
-		background: var(--surface);
-	}
-	.care p {
-		margin: 0;
-		font-size: 13px;
-		line-height: 1.5;
-	}
-	.care-warn {
-		font-weight: 700;
-	}
-	.care-src {
-		color: var(--text-muted);
-		font-size: 12px;
-	}
-	.care-src a {
-		color: inherit;
-		text-decoration: underline;
 	}
 	.foot {
 		padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
@@ -200,9 +166,6 @@
 		}
 		.body {
 			padding: 0;
-		}
-		.count-stepper {
-			height: 44px;
 		}
 		.foot {
 			margin-top: 20px;

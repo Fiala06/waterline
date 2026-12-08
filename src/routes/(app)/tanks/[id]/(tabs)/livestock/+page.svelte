@@ -85,9 +85,7 @@
 				href="{base}/livestock/new"
 				label="Add livestock"
 				primary
-			>
-				<a class="btn" href="{base}/livestock/several">Add several at once</a>
-			</EmptyState>
+			/>
 			{#if data.past.length}{@render past()}{/if}
 		{:else}
 			<!-- phones hide the headers: the same sorts as a menu (#79) -->

@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **One way to add livestock.** Add livestock now takes several species at once: tap Add another row for each, with its own kind and count, and they share the date, status and source. Add several is gone; its old address opens Add livestock: [Livestock](/tanks/current/livestock).
+- **What you paid goes in Spending.** Adding livestock or equipment has an optional Paid amount, logged as an expense on the day they were added (for equipment, linked to the item so its page shows what it cost), so the price no longer has to go in Source: [Spending](/tanks/current/spending).
 - **Edits aren't lost to a stray tap.** After changing an entry, a task, equipment, livestock, targets or a tank's details, tapping Cancel, ✕, Back or another page now asks "Leave without saving?" first, and closing the tab asks too. New log entries keep their draft as before: [Tasks](/tasks).
 
 ## 1.25.6 · 2026-12-08

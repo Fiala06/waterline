@@ -25,7 +25,8 @@
 		cancelHref,
 		today,
 		about = null,
-		scanned = null
+		scanned = null,
+		paid = null
 	}: {
 		mode: 'new' | 'edit';
 		values: {
@@ -76,6 +77,8 @@
 		} | null;
 		/** a new item from the scanner (#147): its barcode, and the listing the lookup found, if any */
 		scanned?: { code: string; title: string | null; source: string | null } | null;
+		/** a new item (#402): what it cost, to Spending; the currency's symbol and what was typed */
+		paid?: { symbol: string; value: string } | null;
 	} = $props();
 	const tankId = $derived(cancelHref.split('/')[2] ?? '');
 	// "Scanned 0015561104470: Fluval 407 Performance Canister Filter · UPCitemdb"
@@ -235,10 +238,34 @@
 			</div>
 		{/if}
 
-		<div class="field">
-			<label class="label" for="eq-installed">Installed</label>
-			<DateField name="installedAt" id="eq-installed" bind:value={installedAt} label="Installed" {today} max={today} invalid={!!errors.installedAt} />
-			{#if errors.installedAt}<span class="error-text">✕ {errors.installedAt}</span>{/if}
+		<div class:pair={!!paid}>
+			<div class="field">
+				<label class="label" for="eq-installed">Installed</label>
+				<DateField name="installedAt" id="eq-installed" bind:value={installedAt} label="Installed" {today} max={today} invalid={!!errors.installedAt} />
+				{#if errors.installedAt}<span class="error-text">✕ {errors.installedAt}</span>{/if}
+			</div>
+			{#if paid}
+				<!-- what it cost (#402): an expense for the item, dated the day it went in -->
+				<div class="field">
+					<label class="label" for="eq-paid">Paid · optional</label>
+					<div class="money">
+						<span class="sym" aria-hidden="true">{paid.symbol}</span>
+						<input
+							class="input"
+							id="eq-paid"
+							name="paid"
+							inputmode="decimal"
+							autocomplete="off"
+							placeholder="0.00"
+							defaultValue={paid.value}
+							aria-invalid={!!errors.paid}
+							aria-describedby={errors.paid ? 'eq-paid-e' : 'eq-paid-hint'}
+						/>
+					</div>
+					{#if errors.paid}<span class="error-text" id="eq-paid-e">✕ {errors.paid}</span>
+					{:else}<span class="hint" id="eq-paid-hint">Goes in Spending</span>{/if}
+				</div>
+			{/if}
 		</div>
 		<div class="field">
 			<label class="label" for="eq-notes">Notes</label>
@@ -538,6 +565,22 @@
 	}
 	.wide {
 		grid-column: 1 / -1;
+	}
+	/* the currency before the amount, inside the field (as on Add expense) */
+	.money {
+		position: relative;
+	}
+	.money .sym {
+		position: absolute;
+		left: 14px;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--text-muted);
+		font-weight: 600;
+		pointer-events: none;
+	}
+	.money .input {
+		padding-left: 34px;
 	}
 	/* T3: brands used in other tanks, under both fields */
 	.suggest {

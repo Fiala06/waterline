@@ -28,7 +28,7 @@ test('species care: download, ranges and warnings', async ({ page }, info) => {
 	await expect(care).toContainText("▲ Your tank's GH target (4–8 dGH) is outside the Neon tetra's range (1–2 dGH)");
 	await expect(care).toContainText('▲ Neon tetra do best in groups of 6 or more · you have 1');
 	await expect(care).toContainText('Care ranges from FishBase · CC BY-NC 4.0');
-	await page.locator('#count-in').fill('3');
+	await page.getByLabel('Count', { exact: true }).fill('3');
 	await expect(care).toContainText('you have 3');
 	// the planted preset's temperature target (74–80 °F) suits them: no temperature warning
 	await expect(care).not.toContainText('temperature target');

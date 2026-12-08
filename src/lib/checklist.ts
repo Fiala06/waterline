@@ -57,7 +57,7 @@ export function checklistSteps(f: ChecklistFacts): ChecklistStep[] {
 			key: 'livestock',
 			title: 'Add livestock',
 			detail: f.cycling ? 'When you judge the tank ready: readings alone can’t say so. Species care ranges are then checked against your water.' : 'Fish, shrimp and snails by species, with their counts.',
-			href: `${base}/livestock/several`,
+			href: `${base}/livestock/new`,
 			done: f.livestock > 0
 		},
 		...(f.type === 'planted'

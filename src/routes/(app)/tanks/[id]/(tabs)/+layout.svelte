@@ -38,7 +38,6 @@
 				{:else if sub === 'livestock'}
 					<a class="btn" href="{base}/wishlist">Wish list</a>
 					<a class="btn" href="{base}/health">Health</a>
-					<a class="btn" href="{base}/livestock/several">Add several</a>
 					<a class="btn btn-primary" href="{base}/livestock/new">+ Add livestock</a>
 				{:else if sub === 'spending'}
 					{#if h.role === 'owner'}<a class="btn btn-primary" href="{base}/spending/new">+ Add expense</a>{/if}

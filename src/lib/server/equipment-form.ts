@@ -36,6 +36,8 @@ import {
   type EquipmentInput,
 } from "./specs";
 import { createTask } from "./tasks";
+import { readPaid } from "./add-livestock";
+import { addExpense } from "./expenses";
 
 /** The item's service reminder: its open maintenance task, if any. */
 export function serviceTask(equipmentId: string) {
@@ -409,18 +411,29 @@ export async function saveEquipmentAction(
   const form = await event.request.formData();
   const before = equipmentId ? getEquipment(user.id, equipmentId) : null;
   const { errors, input, serviceDays, doses } = parse(form, user, before);
+  // a new item's Paid (#402): an expense for it, in Spending
+  const paid = equipmentId ? { cents: null } : readPaid(form);
+  if ("error" in paid) errors.paid = paid.error;
   if (Object.keys(errors).length)
-    return fail(400, { errors, values: sentValues(form, equipmentFormValues(before, user)) });
+    return fail(400, { errors, values: sentValues(form, equipmentFormValues(before, user)), paid: str(form, "paid") });
   if (equipmentId) {
     const e = updateEquipment(user.id, equipmentId, input);
     if (serviceDays !== undefined) syncServiceTask(user, e, serviceDays);
     if (doses !== undefined) syncDoses(user, e, doses);
     setFlash(event.cookies, "✓ Equipment saved");
   } else {
-    const e = addEquipment(user.id, tankId, input, user.timeZone);
+    const cents = "cents" in paid ? paid.cents : null;
+    // the item and what it cost together, or neither
+    const e = db.transaction(() => {
+      const e = addEquipment(user.id, tankId, input, user.timeZone);
+      // in the keeper's currency as it is now (#307), dated the day it went in
+      if (cents != null)
+        addExpense(user.id, tankId, { date: e.installedAt ?? todayInZone(user.timeZone), amountCents: cents, category: "equipment", what: equipmentName(e).slice(0, 80), note: null, equipmentId: e.id, currency: user.currency });
+      return e;
+    });
     if (serviceDays) syncServiceTask(user, e, serviceDays);
     if (doses?.length) syncDoses(user, e, doses);
-    setFlash(event.cookies, `✓ ${equipmentName(e)} added`);
+    setFlash(event.cookies, `✓ ${equipmentName(e)} added${cents != null ? " · logged in Spending" : ""}`);
   }
   redirect(303, `/tanks/${tankId}/equipment`);
 }

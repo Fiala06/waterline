@@ -97,7 +97,7 @@
 							{ group: 'Actions' as const, title: 'Log water change', sub: current.name, key: 'W', run: go(logHref('water_change', current.id)) },
 							{ group: 'Actions' as const, title: 'Log dosing', sub: current.name, key: 'D', run: go(logHref('dosing', current.id)) },
 							{ group: 'Actions' as const, title: 'Add a note', sub: current.name, key: 'N', run: go(logHref('note', current.id)) },
-							{ group: 'Actions' as const, title: 'Add several livestock', sub: current.name, run: go(`${base}/livestock/several`) }
+							{ group: 'Actions' as const, title: 'Add livestock', sub: current.name, run: go(`${base}/livestock/new`) }
 						]
 					: []),
 				// a purchase (#313): the owner's

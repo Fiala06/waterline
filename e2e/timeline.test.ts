@@ -17,7 +17,7 @@ test('tank timeline: moments, what changed, compare, public', async ({ page, bro
 	await expect(page.getByRole('status')).toContainText('Saved 1 reading');
 	await open(page, `/tanks/${tankId}/livestock/new`);
 	await page.getByLabel('Species').fill('Ember tetra');
-	await page.locator('#count-in').fill('6');
+	await page.getByLabel('Count', { exact: true }).fill('6');
 	await pickDate(page, 'addedAt', '2025-03-12');
 	await page.getByRole('button', { name: 'Add', exact: true }).last().click();
 	await expect(page.getByRole('status')).toContainText('Ember tetra');
