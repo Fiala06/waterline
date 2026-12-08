@@ -1,5 +1,5 @@
 import { expect, test } from './test';
-import { newKeeperWithTank, open, tankTitle } from './helpers';
+import { newKeeperWithTank, open, pickDate, tankTitle } from './helpers';
 
 test('dashboard (refresh 1c): the hero, and nothing needing attention when all is in range', async ({ page }, info) => {
 	await newKeeperWithTank(page, `dash-${info.project.name}`);
@@ -98,4 +98,37 @@ test('the water change is listed once, in Needs attention, with Log water change
 		expect(acts.y).toBeGreaterThanOrEqual(text.y + text.height - 1);
 		expect(text.width).toBeGreaterThan(300);
 	}
+});
+
+// #381: an overdue task is a row in Needs attention, and Due doesn't repeat it; Mark all done still counts it.
+test('an overdue task is listed once, in Needs attention', async ({ page }, info) => {
+	await newKeeperWithTank(page, `due-once-${info.project.name}`);
+	const tankId = new URL(page.url()).searchParams.get('tank')!;
+	const past = new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10);
+	for (const [name, overdue] of [['Trim stems', true], ['Clean glass', false]] as const) {
+		await open(page, `/tasks/new?tank=${tankId}`);
+		await page.getByRole('textbox', { name: 'Task' }).fill(name);
+		if (overdue) await pickDate(page, 'nextDue', past);
+		await page.getByRole('button', { name: 'Save' }).last().click();
+		await expect(page.getByRole('status')).toContainText(`✓ ${name} added`);
+	}
+	const due = page.getByRole('region', { name: 'Due' });
+
+	// before the first reading there's no Needs attention list: Due has both
+	await open(page, `/?tank=${tankId}`);
+	await expect(due.locator('.row', { hasText: 'Trim stems' })).toHaveCount(1);
+
+	await open(page, `/entries/test/new?tank=${tankId}`);
+	await page.getByLabel('pH', { exact: true }).fill('7.0');
+	await page.getByRole('button', { name: 'Save 1 reading' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ Saved 1 reading');
+	await open(page, `/?tank=${tankId}`);
+	await expect(page.getByRole('region', { name: 'Needs attention' })).toContainText('Trim stems');
+	await expect(due.locator('.row', { hasText: 'Clean glass' })).toHaveCount(1);
+	await expect(due.locator('.row', { hasText: 'Trim stems' })).toHaveCount(0);
+	await expect(due).toContainText('✕ 1 overdue, under Needs attention');
+
+	// both are done in one tap, each once
+	await due.getByRole('button', { name: 'Mark all done (2)' }).click();
+	await expect(page.getByRole('status')).toContainText('✓ 2 done');
 });

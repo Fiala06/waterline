@@ -101,14 +101,21 @@
 	);
 	// Due: every open task, soonest first, as on the Tasks page; not the water change while
 	// Needs attention has its row, so it's listed once (#271)
-	const dueTasks = $derived((data.tasks ?? []).filter((t) => !(wcDue && t.id === wcDue.taskId)));
+	const openTasks = $derived((data.tasks ?? []).filter((t) => !(wcDue && t.id === wcDue.taskId)));
+	// nor a task that's overdue, which Needs attention lists too (#381), when that list is on the page
+	const attentionShown = $derived(cards.some((c) => c.value != null) || (data.paused ?? []).length > 0);
+	const inAttention = $derived(new Set(attentionShown ? overdue.map((t) => t.id) : []));
+	const dueTasks = $derived(openTasks.filter((t) => !inAttention.has(t.id)));
 	// Due (#166): everything due today or over, then the next 3; "+N more" opens the rest on Tasks
 	const UPCOMING = 3;
 	const dueNow = $derived(dueTasks.filter((t) => t.due <= (data.today ?? '')));
 	const upcoming = $derived(dueTasks.filter((t) => t.due > (data.today ?? '')));
 	const moreDue = $derived(Math.max(0, upcoming.length - UPCOMING));
-	// Mark all done (#176): what's due now that Done finishes by itself (not the review, not one that opens its form)
-	const allDone = $derived(dueNow.filter((t) => t.kind !== 'review' && !(t.openFormOnDone && (t.kind === 'water_change' || t.kind === 'test'))));
+	// Mark all done (#176): what's due now that Done finishes by itself (not the review, not one that opens its form).
+	// The overdue ones under Needs attention count too, once each
+	const allDone = $derived(
+		openTasks.filter((t) => t.due <= (data.today ?? '') && t.kind !== 'review' && !(t.openFormOnDone && (t.kind === 'water_change' || t.kind === 'test')))
+	);
 	// the fun bits only when nothing's out of range or overdue
 	const calm = $derived(!cards.some((c) => c.level === 'bad') && !overdue.length && !(wcDue && (wcDue.days > wcDue.goal)));
 	// equipment paused on purpose (a doser held back), so it isn't forgotten
@@ -189,8 +196,9 @@
 						><RemindMe tankId={data.tank.id} tankName={data.tank.name} today={data.today} cls="lnk" /><a href="/tasks">All tasks ›</a></span
 					>
 				</div>
-				{#if dueTasks.length}
-					<TaskList tasks={[...dueNow, ...upcoming.slice(0, UPCOMING)]} today={data.today} />
+				{#if dueTasks.length || inAttention.size}
+					{#if inAttention.size}<p class="in-attention">✕ {inAttention.size} overdue, under Needs attention</p>{/if}
+					{#if dueTasks.length}<TaskList tasks={[...dueNow, ...upcoming.slice(0, UPCOMING)]} today={data.today} />{/if}
 					{#if moreDue}<a class="more-due" href="/tasks?filter={data.tank.id}">+{moreDue} more</a>{/if}
 					{#if allDone.length >= 2}
 						<form method="POST" action="/tasks?/doneMany" class="all-done">
@@ -701,6 +709,13 @@
 		.cell.main {
 			padding-right: 24px;
 		}
+	}
+	.in-attention {
+		margin: 0;
+		padding: 10px 0;
+		font-size: 13px;
+		color: var(--text-muted);
+		border-bottom: 1px solid var(--divider);
 	}
 	.more-due {
 		min-height: 44px;
