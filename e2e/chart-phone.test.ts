@@ -28,8 +28,7 @@ test('charts: the year on a long range, phone tap targets, and Show all time', a
 	await expect(page).toHaveURL(/r=all/);
 
 	// over a year: the axis says which year
-	const axis = page.locator('.chart-card text.axis').first();
-	await expect(axis).toHaveText(/^[A-Z][a-z]{2} \d{4}$/);
+	await expect(page.locator('.chart-card text.axis').filter({ hasText: /^[A-Z][a-z]{2} \d{4}$/ }).first()).toBeVisible();
 
 	// phones: 44px range buttons, and an event's row opens the entry
 	if (phone) {

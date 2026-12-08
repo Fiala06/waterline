@@ -161,7 +161,7 @@
 										<!-- a test's readings (#382): only the out-of-range ones in the accent, with their icon -->
 										{#if it.readings.length}
 											<span class="readings">
-												{#each it.readings as r, i (i)}{#if i}<span class="dot" aria-hidden="true"> · </span>{/if}<span class="reading" class:status-bad={r.level === 'bad'} class:near={r.level === 'warn'} title={r.name}>{r.text}</span>{/each}
+												{#each it.readings as r, i (i)}{#if i}<span class="dot" aria-hidden="true">·</span>{/if}<span class="reading" class:status-bad={r.level === 'bad'} class:near={r.level === 'warn'} title={r.name}>{r.text}</span>{/each}
 											</span>
 										{/if}
 										<span class="sub">{it.sub}</span>
@@ -486,6 +486,7 @@
 		color: var(--text);
 	}
 	.readings .dot {
+		margin: 0 5px;
 		color: var(--text-muted);
 	}
 	.reading {
