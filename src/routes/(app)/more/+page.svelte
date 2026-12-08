@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { unreadCount, updateAlert } from '$lib/alerts';
 	import AccountMenu from '$lib/components/AccountMenu.svelte';
+	import { ui } from '$lib/ui.svelte';
 	let { data } = $props();
 	const current = $derived(data.tanks.find((t) => t.id === data.currentTankId));
 	// what the bell counts (#195): unread, on the account
@@ -17,7 +18,12 @@
 <div class="page">
 	{#if current}
 		<section aria-labelledby="this-tank">
-			<h2 id="this-tank" class="caps">This tank</h2>
+			<!-- the tank by name; with more than one, it opens the switcher (#385) -->
+			<h2 id="this-tank" class="caps">
+				{#if data.tanks.length > 1}
+					<button type="button" class="switch" aria-label="{current.name}, switch tank" onclick={() => (ui.tankSwitcher = true)}>{current.name} <span aria-hidden="true">▾</span></button>
+				{:else}{current.name}{/if}
+			</h2>
 			<ul class="rows">
 				<li><a href="/photos{q}"><span>Photos</span><span class="r">{data.counts.photos || ''}</span></a></li>
 				<li><a href="/timeline{q}"><span>Timeline</span><span class="r">Photos over time</span></a></li>
@@ -63,6 +69,19 @@
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--text-muted);
+	}
+	.switch {
+		min-height: 44px;
+		margin: -14px 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		letter-spacing: inherit;
+		text-transform: inherit;
+		color: var(--text);
+		font-weight: 800;
+		cursor: pointer;
 	}
 	ul {
 		list-style: none;

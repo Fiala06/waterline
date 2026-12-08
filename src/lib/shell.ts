@@ -50,7 +50,8 @@ const PAGES: Record<string, Flags> = {
 	'/(app)/more': { topLevel: true, phoneBar: true, keepOnTankChange: true },
 	'/(app)/tasks': { ...bar, keepOnTankChange: true },
 	'/(app)/tanks': bar,
-	'/(app)/alerts': bar,
+	// picking a tank filters the list, as on Tasks (#385)
+	'/(app)/alerts': { ...bar, keepOnTankChange: true },
 	'/(app)/settings': bar,
 	'/(app)/calculators': bar
 };

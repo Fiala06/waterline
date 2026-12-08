@@ -42,6 +42,8 @@
 	const selectedId = $derived(data.pane?.mode === 'edit' ? data.pane.taskId : null);
 
 	const from = $derived(page.url.pathname + page.url.search);
+	// the plan and pause links' tank: the one filtered to, else the one you're on
+	const linkTank = $derived(data.tanks.find((t) => t.id === (data.filter ?? data.currentTankId)) ?? data.tanks[0]);
 	const q = (patch: Record<string, string | null>) => {
 		const u = new URLSearchParams(page.url.searchParams);
 		for (const [k, v] of Object.entries(patch)) (v == null ? u.delete(k) : u.set(k, v));
@@ -104,13 +106,13 @@
 		</div>
 		{#if data.tanks.length > 1}
 			<div class="seg-links hscroll tank-filter" role="group" aria-label="Filter by tank" use:hscroll={data.filter} data-sveltekit-noscroll data-sveltekit-keepfocus>
-				<a class="seg-link" class:selected={!data.filter} aria-current={!data.filter ? 'true' : undefined} href={q({ filter: null, edit: null })}>All tanks</a>
+				<a class="seg-link" class:selected={!data.filter} aria-current={!data.filter ? 'true' : undefined} href={q({ tank: null, filter: null, edit: null })}>All tanks</a>
 				{#each data.tanks as t (t.id)}
 					<a
 						class="seg-link"
 						class:selected={data.filter === t.id}
 						aria-current={data.filter === t.id ? 'true' : undefined}
-						href={q({ filter: t.id, edit: null })}>{t.name}</a
+						href={q({ tank: t.id, filter: null, edit: null })}>{t.name}</a
 					>
 				{/each}
 			</div>
@@ -255,8 +257,9 @@
 			</section>
 		{/if}
 		{#if data.tanks.length}
-			<a class="cal-link" href="/tanks/{data.filter ?? data.tanks[0].id}/plans?from={encodeURIComponent(from)}">Start a treatment plan ›</a>
-			<a class="cal-link" href="/tanks/{data.filter ?? data.tanks[0].id}/pause?from={encodeURIComponent(from)}">Pause tasks for a while ›</a>
+			<!-- for the tank filtered to, else the one you're on, by name when there's more than one (#385) -->
+			<a class="cal-link" href="/tanks/{linkTank.id}/plans?from={encodeURIComponent(from)}">Start a treatment plan{data.tanks.length > 1 ? ` for ${linkTank.name}` : ''} ›</a>
+			<a class="cal-link" href="/tanks/{linkTank.id}/pause?from={encodeURIComponent(from)}">Pause {data.tanks.length > 1 ? `${linkTank.name}'s tasks` : 'tasks'} for a while ›</a>
 		{/if}
 		<a class="cal-link" href="/settings#calendar">See your tasks in your calendar ›</a>
 	</div>

@@ -12,7 +12,8 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	const user = locals.user!;
-	const filter = url.searchParams.get('filter');
+	// the tank picked: in the page's filter, the sidebar or the switcher (?tank=, as Alerts does, #385); ?filter= is the older address
+	const filter = url.searchParams.get('tank') ?? url.searchParams.get('filter');
 	const all = listTasks(user.id, filter ?? undefined, { paused: true });
 	const rows = all.filter((r) => !r.task.paused);
 	// after a log (#178), with no date until one's logged

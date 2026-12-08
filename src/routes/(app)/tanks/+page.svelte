@@ -29,7 +29,7 @@
 		<div class="grid">
 			{#each data.tankCards as t (t.id)}
 				<div class="card">
-					<a class="tank" href="/tanks/{t.id}">
+					<a class="tank" href="/?tank={t.id}">
 						<div class="cover" class:photo-placeholder={!t.cover}>
 							{#if t.cover}<img
 									src={photoUrl(t.cover, 'medium')}
