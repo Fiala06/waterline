@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import EventForm from '$lib/components/EventForm.svelte';
-	import { ui } from '$lib/ui.svelte';
+	import { cameFrom, ui } from '$lib/ui.svelte';
 	import { refusal } from '$lib/forms';
 	import type { FormValues } from '$lib/components/event-form';
 	import type { EventCategory } from '$lib/types';
 	let { data, form } = $props();
 	const r = $derived(refusal(form, 'entry'));
+	// Save and Cancel go back to the page the form was opened from (#390): the `from` in the
+	// address, else the page before this one, on the tank the entry is for
+	const back = $derived(data.returnTo ?? cameFrom(ui.prev, data.tank.id));
 
 	function categoryHref(c: EventCategory) {
 		const q = new URLSearchParams(page.url.searchParams);
@@ -32,8 +35,8 @@
 		initialNote={typeof r.values.note === 'string' ? r.values.note : ''}
 		initialWhen={data.when}
 		timeZone={data.user.timeZone}
-		closeHref={data.returnTo ?? `/?tank=${data.tank.id}`}
-		returnTo={data.returnTo}
+		closeHref={back ?? `/?tank=${data.tank.id}`}
+		returnTo={back}
 		task={data.task}
 		doseRoutines={data.doseRoutines}
 		recentProducts={data.recentProducts}

@@ -9,11 +9,14 @@
 		message,
 		undo,
 		view,
+		another,
 		lift = 'none'
 	}: {
 		message: string | null | undefined;
 		undo?: ToastUndo;
 		view?: string;
+		/** "Log another" after a saved entry (#390): opens Quick add */
+		another?: () => void;
 		/** On phones, sit above the tab bar, or above the tab bar and the + button. */
 		lift?: 'none' | 'tabs' | 'fab';
 	} = $props();
@@ -22,14 +25,14 @@
 	$effect(() => {
 		if (!message) return;
 		visible = message;
-		const t = setTimeout(() => (visible = null), undo || view ? 6000 : 2800);
+		const t = setTimeout(() => (visible = null), undo || view || another ? 6000 : 2800);
 		return () => clearTimeout(t);
 	});
 </script>
 
 <svelte:window
 	onkeydown={(e) => {
-		if (e.key === 'Escape' && visible && (undo || view)) visible = null;
+		if (e.key === 'Escape' && visible && (undo || view || another)) visible = null;
 	}}
 />
 
@@ -47,6 +50,10 @@
 			{:else if view}
 				<span class="sep" aria-hidden="true">·</span>
 				<a class="undo" href={view} onclick={() => (visible = null)}>View</a>
+			{/if}
+			{#if another && !undo}
+				<span class="sep" aria-hidden="true">·</span>
+				<button type="button" class="undo" onclick={() => { visible = null; another(); }}>Log another</button>
 			{/if}
 		</div>
 	{/if}

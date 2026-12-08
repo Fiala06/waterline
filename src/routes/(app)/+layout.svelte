@@ -125,7 +125,7 @@
 	// Server messages (after a redirect) and browser ones share one toast.
 	$effect(() => {
 		const f = data.flash;
-		if (f) ui.toast = { text: f.text, id: f.id, undo: f.undo, view: f.view };
+		if (f) ui.toast = { text: f.text, id: f.id, undo: f.undo, view: f.view, another: f.another };
 	});
 
 	// Where an entry was opened from, so its Back link and Delete return there.
@@ -400,7 +400,7 @@
 {#if showBar}<InstallPrompt />{/if}
 
 {#key ui.toast?.id}
-	<Toast message={ui.toast?.text} undo={ui.toast?.undo} view={ui.toast?.view} lift={showBar ? 'tabs' : 'none'} />
+	<Toast message={ui.toast?.text} undo={ui.toast?.undo} view={ui.toast?.view} another={ui.toast?.another ? () => (ui.quickAdd = true) : undefined} lift={showBar ? 'tabs' : 'none'} />
 {/key}
 
 <style>

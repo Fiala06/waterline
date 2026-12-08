@@ -1,11 +1,14 @@
 <script lang="ts">
 	import TestForm from '$lib/components/TestForm.svelte';
-	import { ui } from '$lib/ui.svelte';
+	import { cameFrom, ui } from '$lib/ui.svelte';
 	import { refusal } from '$lib/forms';
 	import { refusedReadings } from '$lib/components/test-form';
 	let { data, form } = $props();
 	const r = $derived(refusal(form, 'test'));
 	const v = (k: string) => String(r.values[k] ?? '');
+	// Save and Cancel go back to the page the form was opened from (#390): the `from` in the
+	// address, else the page before this one, on the tank the entry is for
+	const back = $derived(data.returnTo ?? cameFrom(ui.prev, data.tank.id));
 </script>
 
 <svelte:head><title>Water test · {data.tank.name}</title></svelte:head>
@@ -19,8 +22,8 @@
 		initialNote={v('note')}
 		initialWhen={data.when}
 		timeZone={data.user.timeZone}
-		closeHref={data.returnTo ?? `/?tank=${data.tank.id}`}
-		returnTo={data.returnTo}
+		closeHref={back ?? `/?tank=${data.tank.id}`}
+		returnTo={back}
 		task={data.task}
 		error={r.message || null}
 		fieldErrors={r.errors}

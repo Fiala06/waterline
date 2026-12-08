@@ -31,8 +31,23 @@ export const ui = $state({
 	/** entries saved on this device, waiting to sync */
 	queue: [] as { id: string; title: string; tankId: string | null; error: string | null; /** can go back into its form ("Open to fix") */ fixable?: boolean }[],
 	/** a toast raised in the browser (e.g. "Saved on this phone") */
-	toast: null as { text: string; id: string | number; undo?: ToastUndo; view?: string } | null
+	toast: null as { text: string; id: string | number; undo?: ToastUndo; view?: string; another?: boolean } | null
 });
+
+/**
+ * Where a log form goes back to when its address names no `from` (#390): the
+ * page it was opened from, showing the tank the entry is for (the tank can be
+ * changed in the form). Null when there's no such page (a fresh load).
+ */
+export function cameFrom(prev: string | null, tankId: string): string | null {
+	if (!prev || !prev.startsWith('/') || prev.startsWith('//')) return null;
+	const u = new URL(prev, 'http://x');
+	// another tank's own page isn't where this entry belongs
+	const own = /^\/tanks\/([^/]+)/.exec(u.pathname);
+	if (own && own[1] !== tankId && own[1] !== 'new') return null;
+	if (u.searchParams.has('tank')) u.searchParams.set('tank', tankId);
+	return u.pathname + u.search;
+}
 
 export function toast(text: string) {
 	ui.toast = { text, id: Date.now() };

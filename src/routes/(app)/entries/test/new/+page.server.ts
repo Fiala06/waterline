@@ -103,7 +103,7 @@ export const actions: Actions = {
 		setFlash(
 			cookies,
 			`✓ Saved ${n} reading${n === 1 ? '' : 's'}${wc ? ' + water change' : ''}${result.outOfRange ? ` · ${result.outOfRange} out of range` : ''}`,
-			{ view: `/entries/test/${result.test.id}` }
+			{ view: `/entries/test/${result.test.id}`, another: true }
 		);
 		goBack(form, `/?tank=${tank.id}`);
 	}

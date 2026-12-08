@@ -9,6 +9,8 @@ export interface Flash {
 	/** Undo posts `name=value` to `action` */
 	undo?: FlashUndo;
 	view?: string; // same-site path, e.g. /entries/test/<id>
+	/** a log entry was saved: the toast offers "Log another", which opens Quick add (#390) */
+	another?: boolean;
 }
 export interface FlashUndo {
 	action: string;
@@ -47,7 +49,8 @@ export function takeFlash(cookies: Cookies): Flash | null {
 		return {
 			text: f.text,
 			undo: validUndo(f.undo),
-			view: typeof f.view === 'string' && f.view.startsWith('/entries/') ? f.view : undefined
+			view: typeof f.view === 'string' && f.view.startsWith('/entries/') ? f.view : undefined,
+			another: f.another === true || undefined
 		};
 	} catch {
 		return null;

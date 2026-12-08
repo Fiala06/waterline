@@ -203,7 +203,7 @@ export const actions: Actions = {
 		} else if (completeTaskId) {
 			message = `✓ Saved · task done`;
 		}
-		setFlash(cookies, message, { view: `/entries/event/${event.id}` });
+		setFlash(cookies, message, { view: `/entries/event/${event.id}`, another: true });
 		goBack(form, `/?tank=${tank.id}`);
 	}
 };
