@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Tanks (redesign README → Screens §1): a grid of cards, each with a 2px ink
+	// Tanks (redesign README → Screens §1; rows on phones, #410): a grid of cards, each with a 2px ink
 	// top rule, a 180px cover, the name at 22/800 with the spec kicker, a status
 	// tag and a next-task tag, then a meta line; a dashed Add tank tile; then
 	// Archived, with Restore. The desktop title and "+ Add tank" are the shell's.
@@ -321,10 +321,65 @@
 	.nowrap {
 		white-space: nowrap;
 	}
-	/* phones: the card's tags may be narrower; the add tile is shorter */
+	/* the add tile is shorter below the desktop */
 	@media (max-width: 1023px) {
 		.add-tile {
 			min-height: 140px;
+		}
+	}
+	/* Phones (#410): a row for each tank, as the Switch tank sheet has: a
+	   thumbnail, then the name, the status tags and the last-test line, so three
+	   or four tanks and what they need fit on one screen. */
+	@media (max-width: 599px) {
+		.page {
+			gap: 0;
+		}
+		.grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0;
+		}
+		.card {
+			border-top: 0;
+			border-bottom: 1px solid var(--divider);
+		}
+		.tank {
+			flex-direction: row;
+			align-items: flex-start;
+			gap: 14px;
+			padding: 14px 0;
+			border-top: 0;
+		}
+		.cover {
+			width: 72px;
+			height: 72px;
+		}
+		.info {
+			flex: 1;
+			min-width: 0;
+			padding: 0;
+			gap: 6px;
+		}
+		.row {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 2px;
+		}
+		h2 {
+			font-size: 18px;
+		}
+		.tags {
+			gap: 6px;
+		}
+		.leave {
+			padding: 0;
+			margin-top: -6px;
+		}
+		.add-tile {
+			min-height: 96px;
+			margin-top: 20px;
+		}
+		.archived {
+			margin-top: 24px;
 		}
 	}
 	@media (min-width: 1024px) {

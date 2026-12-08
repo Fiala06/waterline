@@ -15,6 +15,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 - **A log form no longer lights up History.** On a computer, opening Log from the Overview or Charts used to show History as the active tab, as if the page had changed: [Overview](/).
 - **Chart overlays look like switches.** Water change, Dosing and the other event overlays under a chart are chips now, filled when on and outlined when off, instead of struck-out text: [Charts](/charts).
 - **"Done early", Pause and Details look tappable.** They're in the accent colour, as the design has them, not the muted grey that read as switched off: [Tasks](/tasks).
+- **Tanks fits on a phone screen.** On phones each tank is now a row with a small picture, its name, what needs attention and the last test, so three or four tanks show at once instead of one and a half under tall covers: [Tanks](/tanks).
+
 ## 1.25.4 · 2026-12-08
 
 - **Tasks opens as a list.** On a computer the edit pane no longer opens by itself for the first task: it appears when you pick a task and closes with Close ✕. On phones the first task no longer has a grey background the others didn't: [Tasks](/tasks).
