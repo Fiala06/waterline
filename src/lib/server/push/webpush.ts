@@ -3,7 +3,7 @@
 // private one encrypted); a device subscribes with the public one. Payloads
 // are encrypted for the device, so the push service can't read them.
 import { and, eq } from 'drizzle-orm';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { env } from '$env/dynamic/private';
 import { db } from '../db';
 import { pushSubscriptions, serverSettings } from '../db/schema';

@@ -11,11 +11,14 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+## 1.25.5 · 2026-12-08
+
 - **Log forms keep the same row of types.** Log water test now offers every kind of entry in the same order as the other log forms, so the row doesn't change under your thumb, and on phones it fades at the edge where there's more to scroll to: [Log a water test](/entries/test/new).
 - **A log form no longer lights up History.** On a computer, opening Log from the Overview or Charts used to show History as the active tab, as if the page had changed: [Overview](/).
 - **Chart overlays look like switches.** Water change, Dosing and the other event overlays under a chart are chips now, filled when on and outlined when off, instead of struck-out text: [Charts](/charts).
 - **"Done early", Pause and Details look tappable.** They're in the accent colour, as the design has them, not the muted grey that read as switched off: [Tasks](/tasks).
 - **Tanks fits on a phone screen.** On phones each tank is now a row with a small picture, its name, what needs attention and the last test, so three or four tanks show at once instead of one and a half under tall covers: [Tanks](/tanks).
+- **Phone notifications keep up with their library.** The part that sends notifications to your devices is on its current version; nothing changes in how they arrive: [Settings](/settings).
 
 ## 1.25.4 · 2026-12-08
 
