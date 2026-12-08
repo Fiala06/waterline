@@ -11,6 +11,7 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **A water test's row shows its readings.** In History each test now lists what was measured under its title ("pH 7.2 · NO₃ 10 · ▲ KH 3"), so you can follow a value down the list without opening each test. Out-of-range readings are bold with their ✕ and only they are red; the note stays on the row too: [History](/history).
 - **Four deletes ask first.** Deleting a routine (with all its steps), a source-water test, an entry in a product's stock log, or discarding an entry that couldn't sync now asks before anything is removed, as the other deletes do: [Routines](/tanks/current/routines).
 - **A recent product or food fills its amount.** On Log a dose and Log a feeding, tapping a recent product or food now fills in the amount from the last time too, not only the unit. Change it if today's is different: [Log a dose](/entries/event/new?category=dosing).
 - **Log service picks the item for you.** "Log service" on a piece of equipment opens the maintenance form with that item already chosen, so the entry is linked to it and its service reminder moves on: [Equipment](/tanks/current/equipment).

@@ -1,6 +1,6 @@
 import { inArray } from 'drizzle-orm';
 import { eventIcon, eventKindLabel, eventTitle } from '$lib/events';
-import { shortName, statusOf, fmtValue } from '$lib/params';
+import { compactName, statusOf, fmtValue } from '$lib/params';
 import { addDays, dateInZone, daysBetween, fmtDate, fmtDateLong, fmtTime, fmtWeekday, isDate, todayInZone, zonedToUtc } from '$lib/time';
 import { db } from '$lib/server/db';
 import { testReadings } from '$lib/server/db/schema';
@@ -70,9 +70,13 @@ export const load: PageServerLoad = async ({ locals, parent, url, cookies, isDat
 		shownTests.map((t) => t.id)
 	);
 
-	// Out-of-range readings per test, for "8:12 AM · ✕ Nitrate 35".
-	const params = new Map(listParams(tank.id, { all: true }).map((p) => [p.id, p]));
-	const badByTest = new Map<string, string[]>();
+	// Each test's readings, for the line under its title (#382): "pH 7.2 · ✕ NO₃ 35 · ▲ KH 3",
+	// in the parameters' own order, so a value can be followed down the list without opening each test.
+	const paramList = listParams(tank.id, { all: true });
+	const params = new Map(paramList.map((p) => [p.id, p]));
+	const order = new Map(paramList.map((p, i) => [p.id, i]));
+	type Reading = { name: string; text: string; level: 'ok' | 'warn' | 'bad' | 'none'; at: number };
+	const readingsByTest = new Map<string, Reading[]>();
 	const countByTest = new Map<string, number>();
 	if (shownTests.length) {
 		const rows = db
@@ -84,30 +88,35 @@ export const load: PageServerLoad = async ({ locals, parent, url, cookies, isDat
 		for (const r of rows) {
 			countByTest.set(r.testId, (countByTest.get(r.testId) ?? 0) + 1);
 			const p = params.get(r.parameterId);
-			if (p && statusOf(p, r.value).level === 'bad') {
-				badByTest.set(r.testId, [...(badByTest.get(r.testId) ?? []), `✕ ${shortName(p)} ${fmtValue(p, r.value, user)}`]);
-			}
+			if (!p) continue;
+			const level = statusOf(p, r.value).level;
+			// status is never colour alone: the out-of-range and near ones carry their icon
+			const mark = level === 'bad' ? '✕ ' : level === 'warn' ? '▲ ' : '';
+			readingsByTest.set(r.testId, [
+				...(readingsByTest.get(r.testId) ?? []),
+				{ name: p.name, text: `${mark}${compactName(p)} ${fmtValue(p, r.value, user)}`, level, at: order.get(p.id) ?? 0 }
+			]);
 		}
+		for (const list of readingsByTest.values()) list.sort((x, y) => x.at - y.at);
 	}
 
 	// a shared tank (#22): each entry says who logged it
 	const people = isShared(tank.id) ? tankPeople(tank) : null;
 	const by = (userId: string | null) => (people && userId && people.has(userId) ? ` · by ${people.get(userId)}` : '');
-	type Item = { key: string; href: string; at: string; icon: string; title: string; sub: string; bad: string | null; thumb: string | null };
+	type Item = { key: string; href: string; at: string; icon: string; title: string; sub: string; readings: Omit<Reading, 'at'>[]; thumb: string | null };
 	// in the page's order: newest first, tests before events at the same moment
 	const items: Item[] = listed.entries.map((x): Item => {
 		if (x.kind === 'test') {
 			const t = x.row;
 			const n = countByTest.get(t.id) ?? 0;
-			const bad = badByTest.get(t.id);
 			return {
 				key: `test:${t.id}`,
 				href: `/entries/test/${t.id}`,
 				at: t.takenAt,
 				icon: 'test',
 				title: `Water test · ${n} reading${n === 1 ? '' : 's'}`,
-				sub: `${fmtTime(t.takenAt, tz)}${!bad && t.note ? ` · ${t.note}` : ''}${by(t.loggedBy)}`,
-				bad: bad ? bad.join(', ') : null,
+				sub: `${fmtTime(t.takenAt, tz)}${t.note ? ` · ${t.note}` : ''}${by(t.loggedBy)}`,
+				readings: (readingsByTest.get(t.id) ?? []).map(({ name, text, level }) => ({ name, text, level })),
 				thumb: thumbs.get(t.id) ?? null
 			};
 		}
@@ -120,7 +129,7 @@ export const load: PageServerLoad = async ({ locals, parent, url, cookies, isDat
 			title: eventTitle(e, user),
 			// a dose a doser made (#196) says so, as an entry someone else logged says who
 			sub: `${fmtTime(e.occurredAt, tz)}${e.category === 'water_change' ? '' : ` · ${eventKindLabel(e)}`}${e.data.auto === true ? ' · by the doser' : by(e.loggedBy)}`,
-			bad: null,
+			readings: [],
 			thumb: thumbs.get(e.id) ?? null
 		};
 	});

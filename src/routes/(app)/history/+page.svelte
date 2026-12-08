@@ -158,7 +158,13 @@
 									<CategoryIcon kind={kind(it.icon)} size={40} />
 									<span class="text">
 										<span class="title">{it.title}</span>
-										<span class="sub" class:status-bad={!!it.bad}>{it.sub}{#if it.bad}{' · '}<span class="bad">{it.bad}</span>{/if}</span>
+										<!-- a test's readings (#382): only the out-of-range ones in the accent, with their icon -->
+										{#if it.readings.length}
+											<span class="readings">
+												{#each it.readings as r, i (i)}{#if i}<span class="dot" aria-hidden="true"> · </span>{/if}<span class="reading" class:status-bad={r.level === 'bad'} class:near={r.level === 'warn'} title={r.name}>{r.text}</span>{/each}
+											</span>
+										{/if}
+										<span class="sub">{it.sub}</span>
 									</span>
 									{#if it.thumb}
 										<img class="thumb" src={photoUrl(it.thumb)} alt="" loading="lazy" />
@@ -474,7 +480,19 @@
 		font-size: 12px;
 		color: var(--text-muted);
 	}
-	.sub .bad {
+	.readings {
+		font-size: 13px;
+		line-height: 1.35;
+		color: var(--text);
+	}
+	.readings .dot {
+		color: var(--text-muted);
+	}
+	.reading {
+		white-space: nowrap;
+	}
+	.reading.status-bad,
+	.reading.near {
 		font-weight: 800;
 	}
 	.thumb {

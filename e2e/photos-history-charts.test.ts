@@ -47,7 +47,10 @@ test('photos, history and charts', async ({ page }, info) => {
 	// History: filters and grouping
 	await open(page, '/history');
 	await expect(page.getByRole('heading', { name: /^TODAY · / })).toBeVisible();
-	await expect(page.getByText('✕ Nitrate 35')).toBeVisible();
+	// a test's readings under its title (#382): the out-of-range one in the accent with its icon, the rest plain
+	const testRow = page.locator('a.row', { hasText: 'Water test ·' }).first();
+	await expect(testRow.locator('.reading.status-bad')).toHaveText('✕ NO₃ 35');
+	await expect(testRow.locator('.sub')).not.toHaveClass(/status-bad/);
 	await page.getByRole('link', { name: /Water changes/ }).first().click();
 	await expect(page.locator('a.row', { hasText: 'Water change · 25% · Tap' })).toBeVisible();
 	await expect(page.getByText(/Water test ·/)).toHaveCount(0);
