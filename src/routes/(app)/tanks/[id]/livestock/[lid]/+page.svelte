@@ -5,6 +5,7 @@
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { onMount } from 'svelte';
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
+	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import { photoUrl, shrinkImage } from '$lib/media';
 	import { refusal } from '$lib/forms';
 
@@ -217,10 +218,20 @@
 						<div class="reasons">
 							<button class="btn btn-warn" name="reason" value="loss" disabled={busy}>Loss</button>
 							<button class="btn" name="reason" value="rehomed" disabled={busy}>Rehomed</button>
+							<!-- not a loss or a rehoming: never in the tank at all (#393) -->
+							<button type="button" class="btn" popovertarget="confirm-mistake" disabled={busy}>Added by mistake</button>
 						</div>
 						{#if removeError}<p class="error-text" role="alert">✕ {removeError}</p>{/if}
 					</form>
 				</details>
+				<ConfirmDelete
+					id="confirm-mistake"
+					trigger={false}
+					title="Added by mistake?"
+					body={`${one ? title : `All ${a.count} ${a.commonName}`} ${one ? 'goes' : 'go'} altogether, with ${one ? 'its' : 'their'} History entries, so nothing is counted as a loss. This can't be undone.`}
+					action="?/mistake"
+					label="Delete"
+				/>
 			{/if}
 
 			{#if data.photos.length || a.nickname}

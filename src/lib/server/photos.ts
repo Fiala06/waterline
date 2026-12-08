@@ -257,6 +257,9 @@ function unlinkPhoto(id: string) {
 /** A photo's files, to remove once its row has gone (the medium one may never have been made). */
 const filesOf = (p: Photo) => [photoFilePath(p, 'full'), photoFilePath(p, 'medium'), photoFilePath(p, 'thumb')];
 
+/** The files of photos whose rows have gone (a deleted entry's, once its Undo has passed: #393). */
+export const removePhotoFiles = (rows: Photo[]) => removeFiles(rows.flatMap(filesOf), 'photos');
+
 export async function deletePhoto(userId: string, photoId: string) {
 	const p = getPhoto(userId, photoId);
 	requireRoleOn(userId, p.tankId, 'log');

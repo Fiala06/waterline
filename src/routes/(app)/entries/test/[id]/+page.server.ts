@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { testView } from '$lib/server/entry-view';
+import { restoreEntry } from '$lib/server/entry-trash';
 import { setFlash } from '$lib/server/flash';
 import { safeReturn } from '$lib/server/redirect';
 import { deleteTest, getTest, latestTest } from '$lib/server/logs';
@@ -20,7 +21,16 @@ export const actions: Actions = {
 	delete: async ({ request, locals, params, cookies }) => {
 		const from = (await request.formData()).get('from');
 		const test = deleteTest(locals.user!.id, params.id);
-		setFlash(cookies, 'Entry deleted');
+		// Undo puts it back, for a few minutes (#393)
+		setFlash(cookies, 'Entry deleted', { undo: { action: `/entries/test/${params.id}?/restore`, name: 'id', value: params.id } });
 		redirect(303, safeReturn(from, `/?tank=${test.tankId}`));
+	},
+	/** Undo of Delete entry: back where it was, while it's still kept. */
+	restore: async ({ request, locals, params, cookies }) => {
+		const from = (await request.formData()).get('from');
+		const back = restoreEntry(locals.user!.id, params.id);
+		// too late: it's gone for good, and the page says so
+		setFlash(cookies, back ? '✓ Entry restored' : 'Too late to undo: the entry has gone');
+		redirect(303, safeReturn(from, back ? `/entries/test/${params.id}` : '/'));
 	}
 };

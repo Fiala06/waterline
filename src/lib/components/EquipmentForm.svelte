@@ -512,9 +512,10 @@
 		id="confirm-eq-remove"
 		trigger={false}
 		title="Remove this equipment?"
-		body={'It moves to past equipment and a "Removed" entry is added to History. A reminder made for it is removed too.'}
+		body={'It moves to past equipment and a "Removed" entry is added to History. A reminder made for it is removed too. Added by mistake? Then it goes altogether, with its History entries; anything in Spending stays.'}
 		action="?/remove"
 		label="Remove"
+		also={{ action: '?/mistake', label: 'Added by mistake' }}
 	/>
 {/if}
 

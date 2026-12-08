@@ -1375,3 +1375,25 @@ export const calendarFeeds = sqliteTable('calendar_feeds', {
 	// when a calendar app last fetched it, to show it's working
 	lastFetchedAt: text('last_fetched_at')
 });
+
+/**
+ * A test or an event just deleted (#393), kept ten minutes for the toast's
+ * Undo: the entry, its readings, its photos' rows (their files stay until it
+ * goes) and what pointed at it. The scheduler clears it after that.
+ */
+export const deletedEntries = sqliteTable(
+	'deleted_entries',
+	{
+		/** the entry's own id */
+		id: text('id').primaryKey(),
+		tankId: text('tank_id')
+			.notNull()
+			.references(() => tanks.id, { onDelete: 'cascade' }),
+		kind: text('kind', { enum: ['test', 'event'] }).notNull(),
+		/** who deleted it: only they can undo it */
+		deletedBy: text('deleted_by').notNull(),
+		deletedAt: text('deleted_at').notNull(),
+		snapshot: text('snapshot', { mode: 'json' }).$type<Record<string, unknown>>().notNull()
+	},
+	(t) => [index('deleted_entries_at').on(t.deletedAt)]
+);

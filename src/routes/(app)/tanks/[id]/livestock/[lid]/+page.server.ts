@@ -11,7 +11,7 @@ import { setFlash } from '$lib/server/flash';
 import { optStr, refuse } from '$lib/server/forms';
 import { storeOnePhoto } from '$lib/server/photos';
 import { speciesPhotos } from '$lib/server/stock-photos';
-import { changeCount, getLivestock, moveLivestock, nameLivestock, petPhotos, updateLivestockDetails } from '$lib/server/specs';
+import { changeCount, deleteLivestockAddedByMistake, getLivestock, moveLivestock, nameLivestock, petPhotos, updateLivestockDetails } from '$lib/server/specs';
 import { getTank, listTanks, roleOn } from '$lib/server/tanks';
 import { careLine, groupWarning, tankTargets, targetWarnings } from '$lib/care';
 import { CARE_SOURCE, careFor, speciesCareOn } from '$lib/server/species-care';
@@ -151,6 +151,14 @@ export const actions: Actions = {
 		if (l.removedAt || l.count === 0) return refuse('remove', 'Already out of the tank.');
 		changeCount(user.id, l.id, 0, reason);
 		setFlash(cookies, `✓ ${l.nickname ?? l.commonName} removed · ${reason === 'loss' ? 'loss' : 'rehomed'}`);
+		redirect(303, `/tanks/${params.id}/livestock`);
+	},
+	/** Added by mistake (#393): gone altogether, with its History entries, not a loss. */
+	mistake: ({ locals, params, cookies }) => {
+		const user = locals.user!;
+		const l = entry(user.id, params.id, params.lid);
+		deleteLivestockAddedByMistake(user.id, l.id);
+		setFlash(cookies, `${l.nickname ?? l.commonName} deleted · added by mistake`);
 		redirect(303, `/tanks/${params.id}/livestock`);
 	},
 	/**

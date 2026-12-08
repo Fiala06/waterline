@@ -11,6 +11,9 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **Undo a deleted entry.** Deleting a water test or any other log entry now shows Undo on the toast, which brings it back with its readings and photos; it can be undone for ten minutes: [History](/history).
+- **Added by mistake.** Livestock or equipment added by mistake can now be taken out altogether, with its History entries, instead of being logged as a loss, rehomed or removed: on an animal's page under Remove from tank, and in an item's Remove dialog: [Livestock](/tanks/current/livestock).
+
 ## 1.25.7 · 2026-12-08
 
 - **One way to add livestock.** Add livestock now takes several species at once: tap Add another row for each, with its own kind and count, and they share the date, status and source. Add several is gone; its old address opens Add livestock: [Livestock](/tanks/current/livestock).

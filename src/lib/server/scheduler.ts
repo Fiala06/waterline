@@ -9,6 +9,7 @@ import { pruneSamples } from './sensors';
 import { pruneOAuth } from './assistant/oauth';
 import { cleanupExports } from './export';
 import { cleanupRestores } from './restore';
+import { pruneDeletedEntries } from './entry-trash';
 import { pruneShareImages } from './og-cache';
 import { getServerSettings } from './mail';
 import { logger, pruneLogs } from './log';
@@ -51,6 +52,8 @@ const JOBS: Job[] = [
 	['exports', () => cleanupExports()],
 	// backups uploaded to restore and left (#322): a day, then they go
 	['restores', () => cleanupRestores()],
+	// deleted entries kept for Undo (#393): ten minutes, then they and their photos go
+	['deleted entries', () => pruneDeletedEntries()],
 	['share images', () => pruneShareImages()],
 	// species care data from FishBase (#20), once, when the server hasn't got it
 	['species care', () => ensureCare()]

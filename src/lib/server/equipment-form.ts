@@ -32,6 +32,7 @@ import {
   addEquipment,
   getEquipment,
   removeEquipment,
+  deleteEquipmentAddedByMistake,
   updateEquipment,
   type EquipmentInput,
 } from "./specs";
@@ -447,5 +448,12 @@ export function removeEquipmentAction(
     event.cookies,
     `${equipmentName(e)} removed${e.tasksRemoved ? " with its reminder" : ""}`,
   );
+  redirect(303, `/tanks/${e.tankId}/equipment`);
+}
+
+/** Added by mistake (#393): gone altogether, with its History entries. */
+export function deleteEquipmentByMistakeAction(event: RequestEvent, equipmentId: string) {
+  const e = deleteEquipmentAddedByMistake(event.locals.user!.id, equipmentId);
+  setFlash(event.cookies, `${equipmentName(e)} deleted · added by mistake`);
   redirect(303, `/tanks/${e.tankId}/equipment`);
 }

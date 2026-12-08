@@ -22,7 +22,8 @@ import { latestSamplesFor, outOfRangeSince } from './sensors';
 import { getTank } from './tanks';
 import { dateInZone } from '$lib/time';
 import { clearByTest, completeTask, followLog, refollowEntry, triggerOf, unfollowEntry, userZone } from './tasks';
-import { followEntryDate, removeEntryPhotoFiles } from './photos';
+import { followEntryDate } from './photos';
+import { trashEntry } from './entry-trash';
 
 // ── Tests ───────────────────────────────────────────────────────────────────
 
@@ -159,9 +160,12 @@ export function updateTest(userId: string, testId: string, input: Omit<TestInput
 export function deleteTest(userId: string, testId: string) {
 	const { test } = getTest(userId, testId);
 	requireRoleOn(userId, test.tankId, 'log');
-	removeEntryPhotoFiles({ testId });
-	db.delete(tests).where(eq(tests.id, testId)).run();
-	unfollowEntry(testId);
+	// kept a while for the toast's Undo (#393)
+	db.transaction(() => {
+		trashEntry(userId, 'test', test);
+		db.delete(tests).where(eq(tests.id, testId)).run();
+		unfollowEntry(testId);
+	});
 	return test;
 }
 
@@ -359,9 +363,12 @@ export function updateEvent(
 export function deleteEvent(userId: string, eventId: string) {
 	const e = getEvent(userId, eventId);
 	requireRoleOn(userId, e.tankId, 'log');
-	removeEntryPhotoFiles({ eventId });
-	db.delete(events).where(eq(events.id, eventId)).run();
-	unfollowEntry(eventId);
+	// kept a while for the toast's Undo (#393)
+	db.transaction(() => {
+		trashEntry(userId, 'event', e);
+		db.delete(events).where(eq(events.id, eventId)).run();
+		unfollowEntry(eventId);
+	});
 	return e;
 }
 

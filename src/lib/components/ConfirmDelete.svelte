@@ -3,6 +3,8 @@
 	// Forms can't nest: when the opening button sits inside another form, pass
 	// trigger={false}, render this after that form, and give the button
 	// popovertarget={id}. `tone="warn"` for reversible actions such as Archive.
+	// `also` is a second way to go, above the two buttons (equipment's
+	// "Added by mistake" beside Remove: #393).
 	let {
 		id,
 		title,
@@ -11,7 +13,8 @@
 		label = 'Delete',
 		fields = {},
 		trigger = true,
-		tone = 'danger'
+		tone = 'danger',
+		also
 	}: {
 		id: string;
 		title: string;
@@ -21,6 +24,7 @@
 		fields?: Record<string, string>;
 		trigger?: boolean;
 		tone?: 'danger' | 'warn' | 'primary';
+		also?: { action: string; label: string };
 	} = $props();
 </script>
 
@@ -29,6 +33,11 @@
 	<h2 id="{id}-t">{title}</h2>
 	<p>{body}</p>
 	<div class="buttons">
+		{#if also}
+			<form method="POST" action={also.action} class="also">
+				<button class="btn cancel">{also.label}</button>
+			</form>
+		{/if}
 		<button type="button" class="btn cancel" popovertarget={id} popovertargetaction="hide">Cancel</button>
 		<form method="POST" {action}>
 			{#each Object.entries(fields) as [name, value] (name)}<input type="hidden" {name} {value} />{/each}
@@ -70,6 +79,9 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 10px;
+	}
+	.confirm .buttons .also {
+		grid-column: 1 / -1;
 	}
 	.confirm .buttons .btn {
 		width: 100%;

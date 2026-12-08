@@ -322,6 +322,13 @@ wishes           id, tank_id, kind(fish|invert|coral|plant|equipment), name, sci
                  expenses), url?, created_at, added_at?
                  (the wish list; Add to tank writes the livestock, plant or equipment row,
                  its event and, when asked, the expense, then sets added_at)
+deleted_entries  id (the entry's), tank_id, kind(test|event), deleted_by, deleted_at, snapshot JSON
+                 (a test or event just deleted, kept ten minutes for the toast's Undo: the row,
+                 its readings, its photos' rows, whose files stay on disk until it goes, and
+                 what pointed at it: covers, share images, pets' and plants' photos, task
+                 completions, courses and plans from it, routines counting from it. Only the
+                 person who deleted it can restore it; the scheduler clears it after that,
+                 with the photo files. Not in backups)
 action_tokens    token_hash, task_id, action(done|snooze), due, expires_at, used_at?,
                  user_id? (who the reminder went to: the link acts as them)
 email_log        id, user_id, key, created_at, error?, attempts, retry_at? (so nothing is
@@ -333,4 +340,4 @@ logs             id, created_at, level(error|warn|info|debug), area, message, de
 
 Everything that belongs to a tank is deleted with it, and everything that belongs to a user with them. `import_id` ties rows to the import that added them, so an import is undone in one step.
 
-Indexes: `tests(tank_id, taken_at)`, `test_readings(parameter_id)`, `sensor_readings(tank_id, parameter_id, at)`, `sensor_readings(at)`, `sensor_readings(parameter_id)`, `sensor_readings(token_id)` (where set), `task_completions(task_id, completed_at)`, `events(tank_id, occurred_at)`, `photos(tank_id, taken_at, id)`, `photos(event_id)`, `photos(test_id)`, `tasks(next_due)`, `expenses(tank_id, date)`, `public_pages(slug)`, `assistant_tokens(token_hash)`, `assistant_tokens(refresh_hash)`, plus one per `tank_id` or `user_id` foreign key.
+Indexes: `tests(tank_id, taken_at)`, `test_readings(parameter_id)`, `sensor_readings(tank_id, parameter_id, at)`, `sensor_readings(at)`, `sensor_readings(parameter_id)`, `sensor_readings(token_id)` (where set), `task_completions(task_id, completed_at)`, `events(tank_id, occurred_at)`, `photos(tank_id, taken_at, id)`, `photos(event_id)`, `photos(test_id)`, `deleted_entries(deleted_at)`, `tasks(next_due)`, `expenses(tank_id, date)`, `public_pages(slug)`, `assistant_tokens(token_hash)`, `assistant_tokens(refresh_hash)`, plus one per `tank_id` or `user_id` foreign key.

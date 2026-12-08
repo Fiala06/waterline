@@ -12,6 +12,7 @@ import {
   doseProducts,
   equipmentFormValues,
   removeEquipmentAction,
+  deleteEquipmentByMistakeAction,
   saveEquipmentAction,
 } from "$lib/server/equipment-form";
 import { expensesForEquipment } from "$lib/server/expenses";
@@ -136,4 +137,5 @@ export const load: PageServerLoad = ({ locals, params }) => {
 export const actions: Actions = {
   save: (e) => saveEquipmentAction(e, e.params.id, e.params.eid),
   remove: (e) => removeEquipmentAction(e, e.params.eid),
+  mistake: (e) => deleteEquipmentByMistakeAction(e, e.params.eid),
 };

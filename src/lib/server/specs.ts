@@ -1,7 +1,7 @@
 // Equipment, livestock and plants for a tank. Every change also writes an
 // event, so History shows what was added, removed, counted or trimmed.
 import { error } from "@sveltejs/kit";
-import { and, asc, count, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { EQUIPMENT_TYPE_LABEL, equipmentName, parseSchedule, scheduleLabel, scheduleTotalHours, withoutLabel, type EquipmentType, type Schedule, type WithoutType } from "$lib/equipment";
 import { MAX_LIVESTOCK_COUNT } from "$lib/livestock";
 import { zonedToUtc } from "$lib/time";
@@ -25,6 +25,7 @@ import {
 import { getTank } from "./tanks";
 import { completeTask } from "./tasks";
 import { restartDoses } from "./dosers";
+import { removeEntryPhotoFiles } from "./photos";
 
 const now = () => new Date().toISOString();
 
@@ -275,6 +276,39 @@ export function updateEquipment(
       });
     }
     return after;
+  });
+}
+
+/**
+ * Its History entries (the add, recounts, service…), by the id their data
+ * carries, with their photos: for an item added by mistake (#393).
+ */
+function deleteEntriesAbout(tankId: string, category: "livestock" | "equipment", key: "livestock_id" | "equipment_id", id: string) {
+  const ids = db
+    .select({ id: events.id })
+    .from(events)
+    .where(and(eq(events.tankId, tankId), eq(events.category, category), sql`json_extract(${events.data}, ${"$." + key}) = ${id}`))
+    .all()
+    .map((r) => r.id);
+  for (const eventId of ids) removeEntryPhotoFiles({ eventId });
+  if (ids.length) db.delete(events).where(inArray(events.id, ids)).run();
+  return ids.length;
+}
+
+/**
+ * Added by mistake (#393): the item goes altogether, with the History entries
+ * about it, as if it had never been added; its reminders and plug go too.
+ * Anything in Spending for it stays there.
+ */
+export function deleteEquipmentAddedByMistake(userId: string, id: string) {
+  return db.transaction(() => {
+    const e = getEquipment(userId, id);
+    requireRoleOn(userId, e.tankId, "owner");
+    db.delete(tasks).where(eq(tasks.equipmentId, id)).run();
+    deleteEntriesAbout(e.tankId, "equipment", "equipment_id", id);
+    db.delete(equipment).where(eq(equipment.id, id)).run();
+    if (e.schedule) syncTankSchedule(e.tankId);
+    return e;
   });
 }
 
@@ -602,6 +636,20 @@ export function changeCount(
       { ...meta, at },
     );
     return Object.assign(getLivestock(userId, id), { event });
+  });
+}
+
+/**
+ * Added by mistake (#393): the animals go altogether, with the History
+ * entries about them, so no loss or rehoming is counted.
+ */
+export function deleteLivestockAddedByMistake(userId: string, id: string) {
+  return db.transaction(() => {
+    const l = getLivestock(userId, id);
+    requireRoleOn(userId, l.tankId, "log");
+    deleteEntriesAbout(l.tankId, "livestock", "livestock_id", id);
+    db.delete(livestock).where(eq(livestock.id, id)).run();
+    return l;
   });
 }
 
