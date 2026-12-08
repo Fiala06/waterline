@@ -154,7 +154,7 @@
 				<span class="kicker">{mode === 'edit' ? (routine ? 'Routine' : 'Task') : 'New'}</span>
 				<h2>{title}</h2>
 			</div>
-			{#if mode === 'new'}<a class="close" href={cancelHref}>Close ✕</a>{/if}
+			<a class="close" href={cancelHref} data-sveltekit-noscroll>Close ✕</a>
 		</div>
 	{:else}
 		<FormBar {title} {cancelHref} disabled={busy} variant="log" />

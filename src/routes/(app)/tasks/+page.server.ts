@@ -19,14 +19,14 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	// after a log (#178), with no date until one's logged
 	const waiting = waitingTasks(user.id, filter ?? undefined);
 
-	// Desktop edit pane (D5): ?edit=<task id>, ?new, or else the first task in the list,
-	// so the pane is never empty (phones hide it). The task must be in the list shown.
+	// Desktop edit pane (D5): ?edit=<task id> or ?new. No pane until a task is picked (#405), as the
+	// design has it (phones never show it). The task must be in the list shown.
 	const editing = [...rows, ...waiting].find((r) => r.task.id === url.searchParams.get('edit'))?.task;
 	let pane: { mode: 'new' | 'edit'; taskId: string | null; values: ReturnType<typeof taskFormValues> } | null = null;
 	if (!editing && url.searchParams.has('new')) {
 		pane = { mode: 'new', taskId: null, values: taskFormValues(null, user, filter, taskType(url.searchParams.get('type'))) };
 	} else {
-		const task = editing ?? rows[0]?.task;
+		const task = editing;
 		if (task) pane = { mode: 'edit', taskId: task.id, values: taskFormValues(task, user, null) };
 	}
 

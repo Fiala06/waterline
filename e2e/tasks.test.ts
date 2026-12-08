@@ -422,3 +422,18 @@ test('a task that follows the water change, and one kept off its day', async ({ 
 	await expect(page.getByRole('status')).toContainText('✓ Dose macros done');
 	await expect(page.locator('.row.waiting', { hasText: 'Dose macros' })).toContainText('– After the next water change');
 });
+
+// #405: Tasks opens as a list; the desktop edit pane appears when a task is picked, and no row looks picked on phones.
+test('no edit pane until a task is picked', async ({ page }, info) => {
+	await newKeeperWithTank(page, `m7pane-${info.project.name}`);
+	await open(page, '/tasks');
+	const pane = page.getByRole('complementary', { name: 'Edit task' });
+	await expect(pane).toHaveCount(0);
+	await expect(page.locator('.row.selected')).toHaveCount(0);
+	if (info.project.name !== 'desktop') return;
+	await page.locator('a', { hasText: 'Water change 25%' }).first().click();
+	await expect(pane).toBeVisible();
+	await expect(page.locator('.row.selected')).toHaveCount(1);
+	await pane.getByRole('link', { name: 'Close ✕' }).click();
+	await expect(pane).toHaveCount(0);
+});
