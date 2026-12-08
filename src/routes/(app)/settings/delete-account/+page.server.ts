@@ -1,4 +1,4 @@
-// Settings › Data › Delete account (#303): what goes and what stays, a
+// Settings › Account › Delete account (#303): what goes and what stays, a
 // backup first, then the keeper's own say-so: signed in within the last few
 // minutes, and their email address typed out. Never the server's last admin.
 import { redirect } from '@sveltejs/kit';

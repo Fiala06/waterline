@@ -65,6 +65,8 @@
 	let timeZone = $state(untrack(() => u.timeZone));
 	let leadDays = $state(untrack(() => p.leadDays));
 	let sendTime = $state(untrack(() => p.sendTime));
+	// Advanced starts open when something in it isn't as it comes
+	let advancedOpen = $state(untrack(() => !!p.quietStart || !p.pushGrouped));
 	// quiet hours (#180): off until a start is picked; the end defaults to 7 AM
 	let quietStart = $state(untrack(() => p.quietStart));
 	let quietEnd = $state(untrack(() => p.quietEnd || '07:00'));
@@ -206,7 +208,7 @@
 		</section>
 
 		<section id="units" class="sec" aria-labelledby="units-h">
-			<h2 id="units-h">Units<SectionLink id="units" label="Units" /></h2>
+			<h2 id="units-h">Units & region<SectionLink id="units" label="Units & region" /></h2>
 			<div class="rows">
 				<div class="row pick">
 					<label class="k" for="unitSystem">Unit system</label>
@@ -240,6 +242,30 @@
 				</div>
 			</div>
 			<p class="hint">Changing units converts how readings are shown. Stored values stay exact.</p>
+		</section>
+
+		<section id="theme" class="sec" aria-labelledby="theme-h">
+			<h2 id="theme-h">Appearance<SectionLink id="theme" label="Appearance" /></h2>
+			<div class="rows">
+				<div class="row pick seg-row">
+					<span class="k" id="theme-k">Theme</span>
+					<div class="segmented theme" role="radiogroup" aria-labelledby="theme-k">
+						<label><input type="radio" name="theme" value="light" form="settings-form" defaultChecked={u.theme === 'light'} />Light</label>
+						<label><input type="radio" name="theme" value="dark" form="settings-form" defaultChecked={u.theme === 'dark'} />Dark</label>
+						<label><input type="radio" name="theme" value="system" form="settings-form" defaultChecked={u.theme === 'system'} />System</label>
+					</div>
+				</div>
+				<div class="row toggle hide-phone">
+					<label class="ttext" for="nav-auto"
+						><span class="tt">Auto-hide the side menu</span><span class="td">Shrinks to icons and opens on hover. Press [ anywhere to switch.</span></label
+					>
+					<span class="switch">
+						<input id="nav-auto" type="checkbox" checked={ui.navPinned === false} onchange={(e) => setAutoHide(e.currentTarget.checked)} />
+						<span></span>
+					</span>
+				</div>
+			</div>
+			<noscript><button class="btn btn-lg" form="settings-form">Save settings</button></noscript>
 		</section>
 
 		<section id="notifications" class="sec" aria-labelledby="notifications-h">
@@ -298,6 +324,12 @@
 						{#each LEAD_OPTIONS as o (o.days)}<option value={o.days}>{o.label}</option>{/each}
 					</select>
 				</div>
+				<!-- #403: when and how push arrives, folded until wanted; open when quiet hours or one-by-one pushes are set -->
+				<details class="advanced" bind:open={advancedOpen}>
+					<summary class="row link">
+						<span class="ttext"><span class="tt">Advanced</span><span class="td">Send time, one push per tank and quiet hours</span></span>
+						<span class="chev" aria-hidden="true">›</span>
+					</summary>
 				<div class="row pick">
 					<label class="k" for="sendTime">Send at</label>
 					<select class="input" id="sendTime" name="sendTime" form="notify-form" bind:value={sendTime}>
@@ -337,6 +369,7 @@
 						<span class="hint">Nothing is pushed then. A reminder that falls inside goes out once when they end.</span>
 					</div>
 				{/if}
+				</details>
 			</div>
 			<p class="hint">Every email includes a link back to these settings and a one-click unsubscribe.</p>
 			<noscript><button class="btn btn-lg" form="notify-form">Save notifications</button></noscript>
@@ -382,32 +415,8 @@
 			{/if}
 		</section>
 
-		<section id="theme" class="sec" aria-labelledby="theme-h">
-			<h2 id="theme-h">Appearance<SectionLink id="theme" label="Appearance" /></h2>
-			<div class="rows">
-				<div class="row pick seg-row">
-					<span class="k" id="theme-k">Theme</span>
-					<div class="segmented theme" role="radiogroup" aria-labelledby="theme-k">
-						<label><input type="radio" name="theme" value="light" form="settings-form" defaultChecked={u.theme === 'light'} />Light</label>
-						<label><input type="radio" name="theme" value="dark" form="settings-form" defaultChecked={u.theme === 'dark'} />Dark</label>
-						<label><input type="radio" name="theme" value="system" form="settings-form" defaultChecked={u.theme === 'system'} />System</label>
-					</div>
-				</div>
-				<div class="row toggle hide-phone">
-					<label class="ttext" for="nav-auto"
-						><span class="tt">Auto-hide the side menu</span><span class="td">Shrinks to icons and opens on hover. Press [ anywhere to switch.</span></label
-					>
-					<span class="switch">
-						<input id="nav-auto" type="checkbox" checked={ui.navPinned === false} onchange={(e) => setAutoHide(e.currentTarget.checked)} />
-						<span></span>
-					</span>
-				</div>
-			</div>
-			<noscript><button class="btn btn-lg" form="settings-form">Save settings</button></noscript>
-		</section>
-
 		<section id="products" class="sec" aria-labelledby="products-h">
-			<h2 id="products-h">Products<SectionLink id="products" label="Products" /></h2>
+			<h2 id="products-h">Logging<SectionLink id="products" label="Logging" /></h2>
 			<div class="rows">
 				<a class="row link" href="/settings/favorites">
 					<span class="ttext"><span class="tt">Quick log favorites</span><span class="td">Your usual entries, like a 40% water change or a dose, one tap from Log</span></span>
@@ -425,7 +434,7 @@
 		</section>
 
 		<section id="data" class="sec" aria-labelledby="data-h">
-			<h2 id="data-h">Data<SectionLink id="data" label="Data" /></h2>
+			<h2 id="data-h">App & data<SectionLink id="data" label="App & data" /></h2>
 			<div class="rows">
 				<a class="row link" href="/settings/export">
 					<span class="ttext"><span class="tt">Import & export</span><span class="td">A full backup, CSV, a summary to share, or a spreadsheet in</span></span>
@@ -465,17 +474,6 @@
 				{#if forgetting}<p class="row unsynced status-warn" role="alert">
 						▲ {forgetting === 1 ? "1 entry hasn't" : `${forgetting} entries haven't`} synced yet and will be lost.
 					</p>{/if}
-				<!-- leaving for good (#303): its own page says what goes, and asks for a recent sign-in -->
-				<a class="row link" href="/settings/delete-account">
-					<span class="ttext"><span class="tt">Delete account</span><span class="td">Your account, your tanks and everything in them. Download a backup first.</span></span>
-					<span class="chev" aria-hidden="true">›</span>
-				</a>
-				{#if u.isAdmin}
-					<a class="row link" href="/settings/server">
-						<span class="ttext"><span class="tt">Server settings<span class="tag tag-outline admin">ADMIN</span></span><span class="td">Sign-in, email, public pages, features and logs</span></span>
-						<span class="chev" aria-hidden="true">›</span>
-					</a>
-				{/if}
 			</div>
 			{#if installHelp}
 				<p class="hint">
@@ -501,6 +499,17 @@
 				</div>
 				<!-- who runs this server, what it keeps, and where to get help (#302) -->
 				<a class="row link" href="/about"><span class="ttext"><span class="tt">About this server</span><span class="td">Who runs it, what it keeps, privacy and help</span></span><span class="chev" aria-hidden="true">›</span></a>
+				<!-- leaving for good (#303): its own page says what goes, and asks for a recent sign-in -->
+				<a class="row link" href="/settings/delete-account">
+					<span class="ttext"><span class="tt">Delete account</span><span class="td">Your account, your tanks and everything in them. Download a backup first.</span></span>
+					<span class="chev" aria-hidden="true">›</span>
+				</a>
+				{#if u.isAdmin}
+					<a class="row link" href="/settings/server">
+						<span class="ttext"><span class="tt">Server settings<span class="tag tag-outline admin">ADMIN</span></span><span class="td">Sign-in, email, public pages, features and logs</span></span>
+						<span class="chev" aria-hidden="true">›</span>
+					</a>
+				{/if}
 				<div class="row toggle">
 					<a class="version" href="/settings/changelog"
 						>Waterline v{data.app.version} · self-hosted · What's new{#if data.app.update}<span class="status-bad"
@@ -592,6 +601,16 @@
 	}
 
 	/* Rows under a 2px ink rule, 1px dividers between them */
+	.advanced summary {
+		list-style: none;
+		cursor: pointer;
+	}
+	.advanced summary::-webkit-details-marker {
+		display: none;
+	}
+	.advanced[open] summary .chev {
+		transform: rotate(90deg);
+	}
 	.rows {
 		display: flex;
 		flex-direction: column;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Settings › Data › Delete account (#303). What goes, what stays, a backup
+	// Settings › Account › Delete account (#303). What goes, what stays, a backup
 	// first; then a recent sign-in and the email address typed out. Once it's
 	// done, this device's offline pages and waiting entries go too.
 	import { enhance } from '$lib/enhance';

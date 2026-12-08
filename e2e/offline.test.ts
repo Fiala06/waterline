@@ -212,7 +212,7 @@ test('offline data stays with one person, and can be removed from the device', a
 	await page.evaluate(async () => (await navigator.serviceWorker.ready).active!.postMessage({ type: 'user', id: 'someone-else' }));
 	await expect.poll(pages).toBe(0);
 
-	// Settings › Data: Remove, asking first while an entry waits to sync
+	// Settings › App & data: Remove, asking first while an entry waits to sync
 	// (opened again online: the switch above took the last copies). The first load says who's
 	// signed in, which clears what "someone-else" left; wait for that before keeping pages again
 	await open(page, `/?tank=${tankId}`);

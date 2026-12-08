@@ -1,7 +1,7 @@
 import { expect, test } from './test';
 import { newKeeperWithTank, open, tankTitle } from './helpers';
 
-// #303: a keeper deletes their own account from Settings › Data
+// #303: a keeper deletes their own account from Settings › Account
 test('delete your account: what goes, the email typed out, then a clean start', async ({ page }, info) => {
 	const email = await newKeeperWithTank(page, `leaving-${info.project.name}`);
 	await open(page, '/settings#data');

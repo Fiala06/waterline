@@ -10,12 +10,12 @@ export interface Section {
 /** The settings page, in order (the menu lists the first five, then the sub-pages, then Account). */
 export const SETTINGS_SECTIONS: Section[] = [
 	{ id: 'profile', label: 'Profile' },
-	{ id: 'units', label: 'Units' },
+	{ id: 'units', label: 'Units & region' },
+	{ id: 'theme', label: 'Appearance' },
 	{ id: 'notifications', label: 'Notifications' },
 	{ id: 'calendar', label: 'Calendar' },
-	{ id: 'theme', label: 'Appearance' },
-	{ id: 'products', label: 'Products' },
-	{ id: 'data', label: 'Data' },
+	{ id: 'products', label: 'Logging' },
+	{ id: 'data', label: 'App & data' },
 	{ id: 'account', label: 'Account' }
 ];
 

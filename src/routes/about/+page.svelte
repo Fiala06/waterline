@@ -66,7 +66,7 @@
 			<h2 id="data-h" class="kicker rule">Your data</h2>
 			<ul class="list">
 				<li>Download a full backup of your tanks, photos and receipts at any time in Settings › Import &amp; export.</li>
-				<li>Delete your account in Settings › Data: your tanks, photos, receipts and backups go with it.</li>
+				<li>Delete your account in Settings › Account: your tanks, photos, receipts and backups go with it.</li>
 			</ul>
 		</section>
 

@@ -29,6 +29,8 @@ test('a task pushed at a time of its own, and quiet hours in Settings', async ({
 
 	// one push per tank is on; quiet hours are off until a start is picked
 	await open(page, '/settings#notifications');
+	// folded under Advanced until something in it is set (#403)
+	await page.getByText('Advanced', { exact: true }).click();
 	await expect(page.getByLabel('One push per tank')).toBeChecked();
 	const quiet = page.getByLabel('Quiet hours', { exact: true });
 	await expect(quiet).toHaveValue('');
