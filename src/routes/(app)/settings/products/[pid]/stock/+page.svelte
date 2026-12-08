@@ -76,10 +76,16 @@
 				{#each data.log as r (r.id)}
 					<li>
 						<span>{r.day} · {r.text}{r.note ? ` · ${r.note}` : ''}</span>
-						<form method="POST" action="?/deleteEntry" use:enhance>
-							<input type="hidden" name="id" value={r.id} />
-							<button class="btn-text" aria-label="Delete {r.text} on {r.day}">Delete</button>
-						</form>
+						<!-- asked first (#383) -->
+						<button type="button" class="btn-text" aria-label="Delete {r.text} on {r.day}" popovertarget="del-stock-{r.id}">Delete</button>
+						<ConfirmDelete
+							id="del-stock-{r.id}"
+							trigger={false}
+							title="Delete this entry?"
+							body="{r.text} on {r.day} comes off the stock log, and what's left is worked out again. This can't be undone."
+							action="?/deleteEntry"
+							fields={{ id: r.id }}
+						/>
 					</li>
 				{/each}
 			</ul>

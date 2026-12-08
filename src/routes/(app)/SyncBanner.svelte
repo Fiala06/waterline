@@ -56,6 +56,8 @@
 		const t = id && id !== data.currentTankId ? data.tanks.find((x) => x.id === id) : null;
 		return t ? ` · ${t.name}` : '';
 	};
+	/** the refused entry whose Discard was tapped: it asks before the only copy goes (#383) */
+	let discarding = $state<string | null>(null);
 	async function retryEntry(id: string) {
 		if ((await retry(id)) > 0) {
 			toast('✓ Synced');
@@ -99,7 +101,16 @@
 					<span class="u-actions">
 						{#if q.fixable}<button type="button" class="btn" onclick={() => fixEntry(q.id)}>Open to fix<span class="sr-only"> {q.title}</span></button>{/if}
 						<button type="button" class="btn" onclick={() => retryEntry(q.id)}>Retry<span class="sr-only"> {q.title}</span></button>
-						<button type="button" class="btn" onclick={() => discard(q.id)}>Discard<span class="sr-only"> {q.title}</span></button>
+						<!-- the only copy, photos included: asked first (#383) -->
+						{#if discarding === q.id}
+							<span class="u-confirm" role="group" aria-label="Discard {q.title}?">
+								<span>It's only on this device. Discard it?</span>
+								<button type="button" class="btn btn-danger" onclick={() => { discarding = null; discard(q.id); }}>Discard<span class="sr-only"> {q.title} for good</span></button>
+								<button type="button" class="btn" onclick={() => (discarding = null)}>Keep</button>
+							</span>
+						{:else}
+							<button type="button" class="btn" onclick={() => (discarding = q.id)}>Discard<span class="sr-only"> {q.title}</span></button>
+						{/if}
 					</span>
 				</li>
 			{/each}
@@ -158,6 +169,13 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
+	}
+	.unsynced .u-confirm {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		color: var(--text);
 	}
 	.unsynced .btn {
 		min-height: 44px;

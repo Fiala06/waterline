@@ -64,10 +64,16 @@
 						{#each s.tests as t (t.id)}
 							<li>
 								<span>{t.day} · {t.count} reading{t.count === 1 ? '' : 's'}{t.note ? ` · ${t.note}` : ''}</span>
-								<form method="POST" action="?/deleteTest" use:enhance>
-									<input type="hidden" name="id" value={t.id} />
-									<button class="btn-text" aria-label="Delete the test of {t.day}">Delete</button>
-								</form>
+								<!-- asked first (#383) -->
+								<button type="button" class="btn-text" aria-label="Delete the test of {t.day}" popovertarget="del-test-{t.id}">Delete</button>
+								<ConfirmDelete
+									id="del-test-{t.id}"
+									trigger={false}
+									title="Delete this source test?"
+									body="The test of {t.day} and its {t.count === 1 ? 'reading' : `${t.count} readings`} are removed. This can't be undone."
+									action="?/deleteTest"
+									fields={{ id: t.id }}
+								/>
 							</li>
 						{/each}
 					</ul>

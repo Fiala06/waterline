@@ -6,6 +6,7 @@
 	import { refusal } from '$lib/forms';
 	import { untrack } from 'svelte';
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
+	import ConfirmDelete from '$lib/components/ConfirmDelete.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import LogStepFields, { BLANK_STEP, type StepValues } from '$lib/components/LogStepFields.svelte';
 	let { data, form } = $props();
@@ -82,10 +83,17 @@
 				{/if}
 				<div class="acts">
 					<a class="btn" href="?add={r.id}#r-{r.id}" aria-expanded={adding === r.id} onclick={(e) => { e.preventDefault(); adding = adding === r.id ? null : r.id; }}>+ Add a step<span class="sr-only"> to {r.name}</span></a>
-					<form method="POST" action="?/delete" use:enhance class="del">
-						<input type="hidden" name="id" value={r.id} />
-						<button class="btn-text danger">Delete<span class="sr-only"> {r.name}</span></button>
-					</form>
+					<!-- a routine goes with all its steps: asked first (#383) -->
+					<span class="del">
+						<button type="button" class="btn-text danger" popovertarget="del-{r.id}">Delete<span class="sr-only"> {r.name}</span></button>
+						<ConfirmDelete
+							id="del-{r.id}"
+							trigger={false}
+							title="Delete {r.name}?"
+							body={r.steps.length ? `Its ${r.steps.length === 1 ? 'step goes' : `${r.steps.length} steps go`} with it. What it has logged stays in History. This can't be undone.` : "This can't be undone."}
+							fields={{ id: r.id }}
+						/>
+					</span>
 				</div>
 				{#if adding === r.id}
 					<div class="add-step">
