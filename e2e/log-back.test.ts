@@ -6,7 +6,7 @@ test('a log opened from History goes back there, and the toast offers Log anothe
 	await newKeeperWithTank(page, `log-back-${info.project.name}`);
 	await open(page, '/history');
 	await openQuickAdd(page);
-	await page.getByRole('link', { name: /Feeding/ }).first().click();
+	await page.getByRole('dialog', { name: 'Quick add' }).getByRole('link', { name: 'Feeding', exact: true }).click();
 	await expect(page).toHaveURL(/\/entries\/event\/new/);
 	await page.getByLabel('Food').fill('Micro pellets');
 	await page.getByRole('button', { name: /^Save/ }).last().click();
@@ -16,7 +16,7 @@ test('a log opened from History goes back there, and the toast offers Log anothe
 
 	// Log another opens Quick add again
 	await toast.getByRole('button', { name: 'Log another' }).click();
-	await page.getByRole('link', { name: /Feeding/ }).first().click();
+	await page.getByRole('dialog', { name: 'Quick add' }).getByRole('link', { name: 'Feeding', exact: true }).click();
 	await expect(page).toHaveURL(/\/entries\/event\/new/);
 	// Cancel goes back there too
 	await page.getByRole('link', { name: /^(Cancel|Close)/ }).first().click();
