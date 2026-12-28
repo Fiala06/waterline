@@ -4,7 +4,7 @@
 // hosted server is set up differently, so nothing here is assumed.
 import { env } from '$env/dynamic/private';
 import { emailConfigured, getServerSettings, outboxMode } from './mail';
-import { googleClient } from './sign-in';
+import { googleClient, oidcClient } from './sign-in';
 import { barcodeLookupOn } from './barcode-lookup';
 import { speciesCareOn } from './species-care';
 import { stockPhotosOn } from './stock-photos';
@@ -20,6 +20,9 @@ export function aboutServer() {
 	const services: Service[] = [];
 	if (googleClient())
 		services.push({ name: 'Google sign-in', what: 'Signing in with Google gives this server your name, email address and profile photo. It never sees your Google password.' });
+	const oidc = oidcClient();
+	if (oidc)
+		services.push({ name: `Sign-in with ${oidc.name}`, what: `Signing in at ${new URL(oidc.issuer).host} gives this server your name and email address. It never sees your password there.` });
 	if (email === 'mailgun')
 		services.push({ name: `Mailgun (${s.mailgunRegion === 'eu' ? 'EU' : 'US'} region)`, what: 'Sends the emails you choose: reminders, alerts, digests and invitations, with your email address and what the email is about.' });
 	else if (email === 'smtp') services.push({ name: 'An email server (SMTP)', what: 'Sends the emails you choose: reminders, alerts, digests and invitations, with your email address and what the email is about.' });

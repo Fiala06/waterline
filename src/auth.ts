@@ -9,14 +9,16 @@ import { copyGoogleAvatar } from '$lib/server/avatar';
 import { authSecret } from '$lib/server/instance';
 import { logger } from '$lib/server/log';
 import { isValidPasswordHash, verifyPassword } from '$lib/server/password';
-import { adminEmail, googleClient, localAdminLogin } from '$lib/server/sign-in';
+import { adminEmail, googleClient, localAdminLogin, localAdminOff, oidcClient, oidcMissing, providerAdminPossible } from '$lib/server/sign-in';
 import { sessionStart, stampSessionStart } from '$lib/server/session-start';
 import { acceptInvite } from '$lib/server/invites';
 import { acceptMemberInvites } from '$lib/server/members';
-import { googleAccountConflict, isEmailAllowed, LOCAL_ADMIN_FALLBACK_EMAIL, upsertUser } from '$lib/server/users';
+import { googleAccountConflict, isEmailAllowed, LOCAL_ADMIN_FALLBACK_EMAIL, oidcAccountConflict, oidcIdOf, upsertUser } from '$lib/server/users';
 
 /** Google sign-in is on once its client is set, in Server settings (or the environment). */
 export const googleEnabled = () => googleClient() !== null;
+/** Another OpenID Connect provider is on once AUTH_OIDC_ISSUER, _ID and _SECRET are set. */
+export const oidcEnabled = () => oidcClient() !== null;
 /** The local admin login is on once it has a password: set in the app, or LOCAL_ADMIN_PASSWORD_HASH. */
 export const localAdminEnabled = () => localAdminLogin() !== null;
 /** Test-only sign-in that stands in for Google. Never enable on a real server. */
@@ -39,12 +41,35 @@ export function checkAuthConfig() {
 	if (env.LOCAL_ADMIN_PASSWORD_HASH && !isValidPasswordHash(env.LOCAL_ADMIN_PASSWORD_HASH)) {
 		logger.error('server', "LOCAL_ADMIN_PASSWORD_HASH isn't a valid hash, so it's ignored. Create one with: hash-password (in the Docker container) or npm run hash-password");
 	}
+	const missing = oidcMissing();
+	if (missing.length) logger.error('server', `OpenID Connect sign-in is off: ${missing.join(' and ')} ${missing.length === 1 ? "isn't" : "aren't"} set.`);
+	const oidc = oidcClient();
+	if (oidc && !URL.canParse(oidc.issuer)) throw new Error(`AUTH_OIDC_ISSUER isn't an address: ${oidc.issuer}. It looks like https://id.example.com.`);
+	// never turned back on by itself: a server set to have no password shouldn't grow one from a typo elsewhere
+	if (localAdminOff() && !devLoginEnabled()) {
+		if (!googleClient() && !oidc) logger.error('server', 'Nobody can sign in: LOCAL_ADMIN_LOGIN=off, and neither Google sign-in nor an OpenID Connect provider is set up. Set AUTH_OIDC_ISSUER, AUTH_OIDC_ID and AUTH_OIDC_SECRET, or remove LOCAL_ADMIN_LOGIN.');
+		else if (!providerAdminPossible()) logger.error('server', "Nobody can sign in as the admin: LOCAL_ADMIN_LOGIN=off, and there's no admin account yet. Set ADMIN_EMAIL to the admin's email address at the sign-in provider.");
+	}
 }
 
 function providers(): Provider[] {
 	const list: Provider[] = [];
 	const google = googleClient();
 	if (google) list.push(Google({ clientId: google.clientId, clientSecret: google.clientSecret }));
+	const oidc = oidcClient();
+	if (oidc)
+		list.push({
+			id: 'oidc',
+			name: oidc.name,
+			type: 'oidc',
+			issuer: oidc.issuer,
+			clientId: oidc.clientId,
+			clientSecret: oidc.clientSecret,
+			authorization: { params: { scope: 'openid email profile' } },
+			checks: ['pkce', 'state', 'nonce'],
+			// name and email from the userinfo endpoint: some providers leave them out of the ID token
+			idToken: false
+		});
 	const local = localAdminLogin();
 	if (local) {
 		list.push(
@@ -125,23 +150,46 @@ export const { handle, signIn, signOut } = SvelteKitAuth(async () => ({
 					return false;
 				}
 			}
+			if (account?.provider === 'oidc') {
+				const oidc = oidcClient();
+				if (!oidc || !profile?.email) {
+					logger.warn('sign-in', 'Sign-in refused: the sign-in provider sent no email address');
+					return false;
+				}
+				// accounts are matched by address, so one the provider hasn't checked could open someone else's
+				if (profile.email_verified !== true && !oidc.trustEmail) {
+					logger.warn('sign-in', `Sign-in with ${oidc.name} refused: it doesn't say the email address is verified. Verify it there, or set AUTH_OIDC_TRUST_EMAIL=true if people can't choose their own address there.`);
+					return false;
+				}
+				// the local admin's stand-in address isn't anyone's at a provider
+				if (profile.email.trim().toLowerCase() === LOCAL_ADMIN_FALLBACK_EMAIL || !isEmailAllowed(profile.email)) {
+					logger.warn('sign-in', `Sign-in with ${oidc.name} refused: ${profile.email} isn't allowed on this server`);
+					return false;
+				}
+				if (oidcAccountConflict(profile.email, oidcIdOf(oidc.issuer, account.providerAccountId))) {
+					logger.warn('sign-in', `Sign-in with ${oidc.name} refused: ${profile.email} belongs to a different account there now`);
+					return false;
+				}
+			}
 			return true;
 		},
 		jwt({ token, user, account, profile }) {
-			if (account?.provider === 'google' && profile?.email) {
+			const oidc = account?.provider === 'oidc' ? oidcClient() : null;
+			if (account && (account.provider === 'google' || oidc) && profile?.email) {
 				const u = upsertUser({
 					email: profile.email,
 					name: profile.name,
-					googleSub: account.providerAccountId
+					...(oidc ? { oidcId: oidcIdOf(oidc.issuer, account.providerAccountId) } : { googleSub: account.providerAccountId })
 				});
-				logger.info('sign-in', 'Signed in with Google', { userId: u.id });
+				logger.info('sign-in', `Signed in with ${oidc ? oidc.name : 'Google'}`, { userId: u.id });
 				// an invited address (#27): signing in accepts the invitation
 				if (acceptInvite(u.email, u.id)) logger.info('sign-in', `${u.email} accepted their invitation`, { userId: u.id });
 				// and any tank shared with that address before the account was made (#22); a share
 				// sent to someone already here waits for their Accept on the link (#218)
 				for (const m of acceptMemberInvites(u.email, u.id, { sentBefore: u.createdAt })) logger.info('sign-in', `${u.email} joined a shared tank`, { userId: u.id, tankId: m.tankId });
-				// the account's photo, copied in the background (initials until then)
-				if (typeof profile.picture === 'string') void copyGoogleAvatar(u.id, profile.picture);
+				// the Google account's photo, copied in the background (initials until then). Not another
+				// provider's: its address may be one the person typed, and the server would fetch it
+				if (!oidc && typeof profile.picture === 'string') void copyGoogleAvatar(u.id, profile.picture);
 				token.uid = u.id;
 			} else if (user?.id) {
 				token.uid = user.id;

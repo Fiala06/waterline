@@ -47,14 +47,25 @@
 					<input type="hidden" name="redirectTo" value={data.redirectTo} />
 					<button class="google">{@render googleMark()}Sign in with Google</button>
 				</form>
-			{:else if !data.dev}
-				<p class="banner banner-warn">▲ Google sign-in isn't set up yet. The admin can turn it on in Settings › Server settings.</p>
+			{/if}
+			{#if data.oidc}
+				<form method="POST" action="?/oidc">
+					<input type="hidden" name="redirectTo" value={data.redirectTo} />
+					<button class="google">Sign in with {data.oidc}</button>
+				</form>
+			{/if}
+			{#if !data.google && !data.oidc && !data.dev}
+				{#if !data.googleOff}
+					<p class="banner banner-warn">▲ Google sign-in isn't set up yet. The admin can turn it on in Settings › Server settings.</p>
+				{:else if !data.local}
+					<p class="banner banner-warn">▲ No way to sign in is set up on this server. The server's log says what to set.</p>
+				{/if}
 			{/if}
 
-			{#if data.google && data.joining}
+			{#if data.joining}
 				<!-- who can join, so a visitor knows before trying (#299); the request goes privately to the admin's contact -->
 				<p class="joining" data-testid="joining">
-					{#if data.joining === 'open'}New here? Signing in with Google makes your account.
+					{#if data.joining === 'open'}New here? Signing in with {data.account} makes your account.
 					{:else if data.joining === 'paused'}New accounts are paused for now. If you already have one, sign in as usual.
 					{:else if data.joining === 'invite'}New keepers join by invitation.
 					{:else}This server is private: only its owner signs in.{/if}

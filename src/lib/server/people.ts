@@ -11,13 +11,14 @@ import { removeFiles } from './files';
 import { exportIdsOf, removeExportFiles } from './export';
 import { logger } from './log';
 import { removeRestoreUploads } from './restore';
-import { adminEmail } from './sign-in';
+import { adminEmail, googleClient } from './sign-in';
 import { LOCAL_ADMIN_FALLBACK_EMAIL } from './users';
 
-export type SignInKind = 'google' | 'local' | 'invited' | 'none';
+export type SignInKind = 'google' | 'oidc' | 'local' | 'invited' | 'none';
 
-/** How a person signs in: their Google account, the local admin login, or an invitation they accepted but haven't used with Google yet. */
+/** How a person signs in: their Google account, the other provider, the local admin login, or an invitation they accepted but haven't used yet. */
 export function signInKind(u: User, acceptedInvite: boolean): SignInKind {
+	if (u.oidcId && !(u.googleSub && googleClient())) return 'oidc';
 	if (u.googleSub) return 'google';
 	if (u.email === LOCAL_ADMIN_FALLBACK_EMAIL || u.email === adminEmail()) return 'local';
 	return acceptedInvite ? 'invited' : 'none';

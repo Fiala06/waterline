@@ -4,6 +4,7 @@
 import { redirect } from '@sveltejs/kit';
 import { devLoginEnabled, googleEnabled } from '../../../auth';
 import { acceptMemberInvites, readMemberToken } from '$lib/server/members';
+import { accountName, oidcClient } from '$lib/server/sign-in';
 import { logger } from '$lib/server/log';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,6 +19,8 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 		role: found?.member.role ?? null,
 		host: url.host,
 		google: googleEnabled(),
+		oidc: oidcClient()?.name ?? null,
+		account: accountName(),
 		dev: devLoginEnabled(),
 		signedInAs: locals.user?.email ?? null,
 		// signed in as the invited address: Accept is one tap

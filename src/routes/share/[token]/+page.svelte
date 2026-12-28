@@ -18,11 +18,19 @@
 				<form method="POST" action="?/accept"><button class="btn btn-primary wide">Accept · open {data.tankName}</button></form>
 			{:else if data.signedInAs}
 				<p class="banner banner-warn">▲ You're signed in as {data.signedInAs}. Sign out first, then open this link again as {data.email}.</p>
-			{:else if data.google}
-				<form method="POST" action="/signin?/google">
-					<input type="hidden" name="redirectTo" value={data.here} />
-					<button class="btn btn-primary wide">Sign in with Google to accept</button>
-				</form>
+			{:else if data.google || data.oidc}
+				{#if data.google}
+					<form method="POST" action="/signin?/google">
+						<input type="hidden" name="redirectTo" value={data.here} />
+						<button class="btn btn-primary wide">Sign in with Google to accept</button>
+					</form>
+				{/if}
+				{#if data.oidc}
+					<form method="POST" action="/signin?/oidc">
+						<input type="hidden" name="redirectTo" value={data.here} />
+						<button class="btn btn-primary wide">Sign in with {data.oidc} to accept</button>
+					</form>
+				{/if}
 			{:else if data.dev}
 				<form method="POST" action="/signin?/dev">
 					<input type="hidden" name="redirectTo" value={data.here} />

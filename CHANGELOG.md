@@ -11,6 +11,8 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+- **Sign in with your own provider.** A server can offer sign-in with Pocket ID, Authentik, Keycloak or another OpenID Connect provider, beside Google or instead of it, and can turn Google sign-in and the local admin login off. The server's owner sets it up with environment variables (the README has the steps), and it shows under [Settings › Server settings › Sign-in](/settings/server#sign-in).
+
 ## 1.26.0 · 2026-12-08
 
 - **Undo a deleted entry.** Deleting a water test or any other log entry now shows Undo on the toast, which brings it back with its readings and photos; it can be undone for ten minutes: [History](/history).

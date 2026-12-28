@@ -18,6 +18,8 @@ const createdAt = () =>
 export const users = sqliteTable('users', {
 	id: id(),
 	googleSub: text('google_sub').unique(),
+	// their account at the server's other OpenID Connect provider: "<issuer> <sub>"
+	oidcId: text('oidc_id').unique(),
 	email: text('email').notNull().unique(),
 	displayName: text('display_name').notNull().default(''),
 	isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),

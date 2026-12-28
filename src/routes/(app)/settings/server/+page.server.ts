@@ -14,7 +14,7 @@ import { testEmail } from '$lib/server/mail/templates';
 import { baseUrl, prefsFor, recipient, unsubscribeToken } from '$lib/server/notifications';
 import { hashPassword } from '$lib/server/password';
 import { encrypt } from '$lib/server/secrets';
-import { googleAdminPossible, googleClient, localAdminLogin, parseAllowed, signupRules, validAllowed, type SignupMode } from '$lib/server/sign-in';
+import { accountName, googleAdminPossible, googleClient, googleOff, localAdminLogin, localAdminOff, oidcAdminPossible, oidcClient, providerAdminPossible, parseAllowed, signupRules, validAllowed, type SignupMode } from '$lib/server/sign-in';
 import { sitemapEntries } from '$lib/server/public';
 import { outboxTransport } from '$lib/server/mail/outbox';
 import type { Actions, PageServerLoad } from './$types';
@@ -55,6 +55,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const s = getServerSettings();
 	const dataDir = env.DATA_DIR ?? './data';
 	const google = googleClient();
+	const oidc = oidcClient();
 	const local = localAdminLogin();
 	const rules = signupRules(s);
 	const origin = appOrigin(url);
@@ -93,22 +94,26 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		signIn: {
 			google: {
 				on: !!google,
+				off: googleOff(),
 				fromEnv: google?.from === 'env' ? googleIdHint(google.clientId) : null,
 				clientId: s.googleClientId ?? '',
 				hasSecret: !!s.googleClientSecretEnc
 			},
 			redirectUri: `${origin}/auth/callback/google`,
+			// another OpenID Connect provider, from the environment
+			oidc: oidc && { name: oidc.name, issuer: oidc.issuer, redirectUri: `${origin}/auth/callback/oidc` },
+			account: accountName(),
 			plainHttp: /^http:\/\/(?!(localhost|127\.0\.0\.1|\[::1\])(:|\/|$))/.test(origin),
 			adminEmail: s.adminEmail ?? '',
 			adminEmailEnv: env.ADMIN_EMAIL?.trim() || null,
-			// Google is on, but nobody is let in as the admin with it yet
-			needsAdmin: !!google && !googleAdminPossible(),
+			// Google or the other provider is on, but nobody is let in as the admin with it yet
+			needsAdmin: (!!google || !!oidc) && !providerAdminPossible(),
 			mode: rules.mode,
 			list: rules.list.join('\n'),
 			shareInvites: s.shareInvites,
 			paused: s.signupPaused,
 			accessFromEnv: rules.from === 'env',
-			local: { on: !!local, username: local?.username ?? s.localAdminUsername ?? 'admin', fromApp: !!local?.fromApp, fromEnv: !!local?.fromEnv }
+			local: { on: !!local, off: localAdminOff(), username: local?.username ?? s.localAdminUsername ?? 'admin', fromApp: !!local?.fromApp, fromEnv: !!local?.fromEnv }
 		},
 		// People (#27): the counts the section shows
 		people: {
@@ -183,7 +188,7 @@ export const actions: Actions = {
 		if (clientId && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(clientId)) errors.googleClientId = 'Client IDs end in .apps.googleusercontent.com.';
 		// a saved secret only goes with the client it was saved for
 		else if (clientId && !secret && (clientId !== s.googleClientId || !s.googleClientSecretEnc)) errors.googleClientSecret = 'Paste the client secret too.';
-		if (!clientId && !localAdminLogin() && !(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET)) {
+		if (!clientId && !localAdminLogin() && !oidcAdminPossible() && !(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET)) {
 			errors.googleClientId = "Set a local admin password first: without Google sign-in it's the only way in.";
 		}
 		if (Object.keys(errors).length) return refuse('google', errors);
@@ -194,7 +199,7 @@ export const actions: Actions = {
 		);
 		logger.info('settings', clientId ? 'Google sign-in client saved' : 'Google sign-in turned off in the app', { userId: locals.user!.id });
 		// saved, and the next step when nobody could be let in as the admin with it yet (#269)
-		setFlash(cookies, clientId && !googleAdminPossible() ? "✓ Google sign-in saved. Now enter your Google account as the admin's, under Who can sign in." : '✓ Google sign-in saved');
+		setFlash(cookies, clientId && !googleOff() && !googleAdminPossible() ? "✓ Google sign-in saved. Now enter your Google account as the admin's, under Who can sign in." : '✓ Google sign-in saved');
 		redirect(303, '/settings/server#google');
 	},
 	/** Who may sign in with Google, and the admin's own account. */
@@ -206,7 +211,7 @@ export const actions: Actions = {
 		const mode: SignupMode = raw === 'list' || raw === 'open' || raw === 'invited' ? raw : 'admin';
 		const entries = parseAllowed(String(form.get('allowedEmails') ?? ''));
 		const errors: Record<string, string> = {};
-		if (adminEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adminEmail)) errors.adminEmail = "Enter the Google account's email address.";
+		if (adminEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adminEmail)) errors.adminEmail = "Enter the account's email address.";
 		const bad = entries.filter((e) => !validAllowed(e));
 		if (bad.length) errors.allowedEmails = `Not an email or @domain: ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}`;
 		else if (mode === 'list' && !entries.length) errors.allowedEmails = 'Add someone, or choose Only the admin.';
@@ -220,12 +225,12 @@ export const actions: Actions = {
 		setFlash(cookies, '✓ Sign-in settings saved');
 		redirect(303, '/settings/server#who-can-sign-in');
 	},
-	/** The local admin login: a new username or password, or off (while Google can still let an admin in). */
+	/** The local admin login: a new username or password, or off (while Google or the other provider can still let an admin in). */
 	saveLocal: async ({ request, locals, cookies }) => {
 		requireAdmin(locals);
 		const form = await request.formData();
 		if (form.get('off')) {
-			if (!googleAdminPossible()) {
+			if (!providerAdminPossible()) {
 				return refuse('local', { password: "Set up Google sign-in for the admin's account first: otherwise nobody could sign in as the admin." });
 			}
 			setSettings({ localAdminPasswordHash: null });

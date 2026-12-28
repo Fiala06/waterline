@@ -28,3 +28,4 @@ playwright-report/
 .claude/
 .dev-data/
 .e2e-fresh-*/
+.e2e-oidc-*/

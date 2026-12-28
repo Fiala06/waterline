@@ -134,6 +134,11 @@ Everything else is set in the app. These are the environment variables left, for
 | `BODY_SIZE_LIMIT` | optional | Largest upload. The Docker image sets `64M` so photos fit; outside Docker set it yourself, since Node defaults to 512K |
 | `AUTH_SECRET` / `ENCRYPTION_KEY` | optional | Keys for sign-in sessions and for the stored email and Google passwords. The server makes its own in `/data/keys.json` (readable only by it); set these to keep them outside the data folder. If you set them before, keep them: changing them signs everyone out, and saved passwords need entering again |
 | `LOCAL_ADMIN_PASSWORD_HASH` | optional | A way back in if the admin password is lost: create one with `hash-password` in the container's console (or `npm run hash-password`); it opens the local admin login alongside the password set in the app |
+| `AUTH_OIDC_ISSUER` / `AUTH_OIDC_ID` / `AUTH_OIDC_SECRET` | optional | Sign-in with your own OpenID Connect provider: see [Your own sign-in provider](#your-own-sign-in-provider-openid-connect) |
+| `AUTH_OIDC_NAME` | optional | What its button says after "Sign in with", e.g. `Pocket ID` (default `single sign-on`) |
+| `AUTH_OIDC_TRUST_EMAIL` | optional | `true` accepts addresses the provider doesn't mark as verified. Only if people can't choose their own address there: accounts are matched by address |
+| `GOOGLE_SIGN_IN` | optional | `off` turns Google sign-in off, whatever is saved in the app |
+| `LOCAL_ADMIN_LOGIN` | optional | `off` turns the local admin login off, `LOCAL_ADMIN_PASSWORD_HASH` included. Remove it to get back in if the other ways stop working |
 | `UPDATE_CHECK_URL` | optional | Where the check for new versions looks, e.g. a fork's `https://raw.githubusercontent.com/<you>/waterline/main/CHANGELOG.md` |
 | `STOCK_PHOTOS` | optional | `off` stops species photos from Wikimedia Commons (also a switch in Server settings) |
 | `SPECIES_CARE` | optional | `off` stops the species care data from FishBase (also a switch in Server settings) |
@@ -142,6 +147,30 @@ Everything else is set in the app. These are the environment variables left, for
 | `SPECIES_CARE_URL` | optional | A FishBase snapshot folder to read instead of the latest on Source Cooperative (a mirror, or `file:///…` for tests) |
 
 Servers set up before these settings moved into the app keep working: `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ADMIN_EMAIL`, `ALLOWED_EMAILS`, `OPEN_SIGNUP` and `LOCAL_ADMIN_USERNAME` apply until the same setting is saved in Server settings, and `EMAIL_SCHEDULER=off` and `UPDATE_CHECK=off` still turn those off.
+
+### Your own sign-in provider (OpenID Connect)
+
+Pocket ID, Authentik, Keycloak and any other OpenID Connect provider work beside Google sign-in, or instead of it. It's set up with environment variables only:
+
+1. At the provider, create a client (confidential, authorization code) with the redirect URI `<ORIGIN>/auth/callback/oidc`.
+2. Set its details on the server and restart it:
+
+   ```yaml
+   environment:
+     ORIGIN: https://tanks.example.com
+     AUTH_OIDC_ISSUER: https://id.example.com # exactly as "issuer" in <issuer>/.well-known/openid-configuration
+     AUTH_OIDC_ID: the-client-id
+     AUTH_OIDC_SECRET: the-client-secret
+     AUTH_OIDC_NAME: Pocket ID
+     ADMIN_EMAIL: you@example.com # the admin's address at the provider
+     # only this provider:
+     GOOGLE_SIGN_IN: 'off'
+     LOCAL_ADMIN_LOGIN: 'off'
+   ```
+
+*Who can sign in* applies to it as to Google: only the admin until you change it in Server settings, or with `ALLOWED_EMAILS` or `OPEN_SIGNUP=true` (anyone the provider lets through). People are matched to the account they already have by email address the first time, so the provider has to send `email` and `email_verified: true`; after that by their ID there, so a changed address keeps the account. Turning a way to sign in off doesn't end the sessions it started: *Server settings › People › Sign out everywhere* does.
+
+If `LOCAL_ADMIN_LOGIN=off` leaves nobody able to sign in as the admin, the server's log says so and what to set; the password isn't turned back on by itself.
 
 ### Unraid
 
@@ -186,6 +215,7 @@ Each person can let an AI assistant, like Claude or ChatGPT, read their tanks, a
 
 - A new server can only be set up with the setup code from its log, and sign-in is closed by default: only the admin, the people or domains the admin lists, or everyone with a Google account if the admin chooses that.
 - The local admin login and the setup code allow 5 failed tries per address every 15 minutes.
+- With `AUTH_OIDC_*` set, sign-in uses PKCE, state and nonce, and refuses an address the provider doesn't say is verified (unless `AUTH_OIDC_TRUST_EMAIL=true`).
 - The Google client secret, email passwords, ntfy access tokens and the Web Push key are stored encrypted, never sent back to the browser.
 - Species care ranges come from [FishBase](https://www.fishbase.org) (CC BY-NC 4.0, non-commercial use): each server downloads the snapshot rfishbase publishes on Source Cooperative, keeps what matches the species list in `/data/species-care.json`, and shows it with FishBase's credit. Nothing of it is in this repository. Turn it off in Server settings, or with `SPECIES_CARE=off`.
 - Species photos are looked up by the server on Wikipedia and Wikimedia Commons (only freely licensed ones), kept in `/data/stock` and shown with their credit; the browser never contacts Wikimedia. Turn them off in Server settings, or with `STOCK_PHOTOS=off`.

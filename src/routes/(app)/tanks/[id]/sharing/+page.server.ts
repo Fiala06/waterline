@@ -12,7 +12,7 @@ import { allowRate } from '$lib/server/rate-limit';
 import { emailConfigured, getServerSettings, MailError, sendMail } from '$lib/server/mail';
 import { shareEmail } from '$lib/server/mail/templates';
 import { getMember, hasAccess, inviteMember, listMembers, MEMBER_INVITE_DAYS, pendingShares, removeMember, resendMember, restoreMember, setMemberRole } from '$lib/server/members';
-import { shareMayInvite, signupRules } from '$lib/server/sign-in';
+import { accountName, shareMayInvite, signupRules } from '$lib/server/sign-in';
 import { getTank, updateTank } from '$lib/server/tanks';
 import { getUserByEmail, isEmailAllowed } from '$lib/server/users';
 import { dateInZone, fmtDateLong, fmtWhen } from '$lib/time';
@@ -39,6 +39,7 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 		// whether someone not on the server yet could sign in through the share (#217):
 		// 'yes', 'admin' (sign-in is the admin's alone), or 'invite' (an admin invites them first)
 		newcomers: signupRules(getServerSettings()).mode === 'admin' ? ('admin' as const) : shareMayInvite(user) ? ('yes' as const) : ('invite' as const),
+		account: accountName(),
 		origin: appOrigin(url)
 	};
 };
@@ -59,6 +60,7 @@ async function sendShare(userId: string, origin: string, to: string, token: stri
 		inviter,
 		tankName,
 		can: role,
+		account: accountName(),
 		acceptUrl: `${origin}/share/${token}`,
 		expires: fmtDateLong(new Date(Date.now() + MEMBER_INVITE_DAYS * 86_400_000).toISOString().slice(0, 10)),
 		newToServer,

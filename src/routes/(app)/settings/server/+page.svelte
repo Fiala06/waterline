@@ -11,12 +11,12 @@
 	let { data, form } = $props();
 
 	// who else may sign in with Google
-	const MODES = [
+	const MODES = $derived([
 		{ value: 'admin', label: 'Only the admin', d: 'Nobody else can sign in' },
 		{ value: 'list', label: 'The admin and these people', d: 'The emails and whole domains you list, and anyone you invite' },
 		{ value: 'invited', label: 'Invited people only', d: 'People you send an invitation to, under People' },
-		{ value: 'open', label: 'Anyone with a Google account', d: 'Anyone who finds this server can make an account' }
-	] as const;
+		{ value: 'open', label: data.signIn.account === 'Google' ? 'Anyone with a Google account' : `Anyone with an account at ${data.signIn.account}`, d: 'Anyone who finds this server can make an account' }
+	] as const);
 	// each form's refusal (#269); a save comes back as the server's flash, with or without scripts
 	const googleErrors = $derived(refusal(form, 'google').errors);
 	const accessErrors = $derived(refusal(form, 'access').errors);
@@ -102,9 +102,11 @@
 		}
 	}
 	const googleHint = $derived(
-		data.signIn.google.on
-			? `Client …${(data.signIn.google.clientId || data.signIn.google.fromEnv || '').replace(/\.apps\.googleusercontent\.com$/, '').slice(-6)}`
-			: 'Enter a client ID and secret below to turn it on'
+		data.signIn.google.off
+			? 'Turned off by GOOGLE_SIGN_IN=off in the environment'
+			: data.signIn.google.on
+				? `Client …${(data.signIn.google.clientId || data.signIn.google.fromEnv || '').replace(/\.apps\.googleusercontent\.com$/, '').slice(-6)}`
+				: 'Enter a client ID and secret below to turn it on'
 	);
 	const logsLine = $derived(
 		data.logs.error || data.logs.warn
@@ -195,16 +197,30 @@
 			<div class="actions"><button class="btn btn-primary">Save</button></div>
 		</form>
 
+		{#if data.signIn.oidc}
+			<div class="block" id="oidc">
+				<div class="bhead">
+					<h3>Sign in with {data.signIn.oidc.name}<SectionLink id="oidc" label="Sign in with {data.signIn.oidc.name}" /></h3>
+					<p class="sub">People sign in at <span class="mono">{data.signIn.oidc.issuer}</span>. Set by environment variables (AUTH_OIDC_ISSUER, AUTH_OIDC_ID, AUTH_OIDC_SECRET).</p>
+				</div>
+				<div class="status"><b>● On</b></div>
+				<div class="field">
+					<span class="label">Redirect URI for the provider</span>
+					<code class="uri mono">{data.signIn.oidc.redirectUri}</code>
+				</div>
+			</div>
+		{/if}
+
 		<form method="POST" action="?/saveAccess" class="block access" id="who-can-sign-in" use:enhance={keepValues}>
 			<div class="bhead"><h3>Who can sign in<SectionLink id="who-can-sign-in" label="Who can sign in" /></h3></div>
 			{#if data.signIn.needsAdmin}
-				<p class="banner banner-warn">▲ Enter your own Google account as the admin's, then save, to sign in with Google. Until then it turns you away too.</p>
+				<p class="banner banner-warn">▲ Enter your own {data.signIn.account} account as the admin's, then save, to sign in with {data.signIn.account}. Until then it turns you away too.</p>
 			{/if}
 			{#if data.signIn.accessFromEnv}
 				<p class="hint">Set by environment variables now (ALLOWED_EMAILS, OPEN_SIGNUP). Saving here takes over.</p>
 			{/if}
 			<fieldset>
-				<legend class="label">With a Google account</legend>
+				<legend class="label">{data.signIn.account === 'Google' ? 'With a Google account' : `With an account at ${data.signIn.account}`}</legend>
 				<div class="rows">
 					{#each MODES as m (m.value)}
 						<label class="row choice">
@@ -245,7 +261,7 @@
 				<span class="switch"><input id="a-share" type="checkbox" name="shareInvites" defaultChecked={data.signIn.shareInvites} /><span></span></span>
 			</div>
 			<div class="field narrow">
-				<label class="label" for="a-admin">Admin's Google account</label>
+				<label class="label" for="a-admin">Admin's {data.signIn.account} account</label>
 				<input
 					class="input"
 					id="a-admin"
@@ -269,40 +285,44 @@
 					<span class="state {data.signIn.local.on ? 'status-ok' : 'status-none'}">{data.signIn.local.on ? '● On' : '○ Off'}</span>
 				</div>
 				<p class="sub">
-					A username and password for the admin, for when Google sign-in is off or not working. Without Google, it's the only way in.{data.signIn.local.fromEnv
+					A username and password for the admin, for when {data.signIn.account} sign-in is off or not working. Without {data.signIn.account}, it's the only way in.{data.signIn.local.fromEnv
 						? ' The password in LOCAL_ADMIN_PASSWORD_HASH works too.'
 						: ''}
 				</p>
 			</div>
-			<div class="three">
-				<div class="field">
-					<label class="label" for="l-user">Username</label>
-					<input class="input" id="l-user" name="username" defaultValue={data.signIn.local.username} autocomplete="username" autocapitalize="off" spellcheck="false" aria-invalid={!!localErrors.username} />
-					{#if localErrors.username}<span class="error-text">✕ {localErrors.username}</span>{/if}
+			{#if data.signIn.local.off}
+				<p class="hint">Turned off by LOCAL_ADMIN_LOGIN=off in the environment. What's saved here applies again once that's removed.</p>
+			{:else}
+				<div class="three">
+					<div class="field">
+						<label class="label" for="l-user">Username</label>
+						<input class="input" id="l-user" name="username" defaultValue={data.signIn.local.username} autocomplete="username" autocapitalize="off" spellcheck="false" aria-invalid={!!localErrors.username} />
+						{#if localErrors.username}<span class="error-text">✕ {localErrors.username}</span>{/if}
+					</div>
+					<div class="field">
+						<label class="label" for="l-pw">{data.signIn.local.fromApp ? 'New password' : 'Password'}</label>
+						<input
+							class="input"
+							id="l-pw"
+							name="password"
+							type="password"
+							autocomplete="new-password"
+							placeholder={data.signIn.local.fromApp ? 'Saved · leave blank to keep' : ''}
+							aria-invalid={!!localErrors.password}
+						/>
+					</div>
+					<div class="field">
+						<label class="label" for="l-pw2">Password again</label>
+						<input class="input" id="l-pw2" name="confirm" type="password" autocomplete="new-password" aria-invalid={!!localErrors.confirm} />
+					</div>
 				</div>
-				<div class="field">
-					<label class="label" for="l-pw">{data.signIn.local.fromApp ? 'New password' : 'Password'}</label>
-					<input
-						class="input"
-						id="l-pw"
-						name="password"
-						type="password"
-						autocomplete="new-password"
-						placeholder={data.signIn.local.fromApp ? 'Saved · leave blank to keep' : ''}
-						aria-invalid={!!localErrors.password}
-					/>
+				{#if localErrors.password}<span class="error-text">✕ {localErrors.password}</span>{/if}
+				{#if localErrors.confirm}<span class="error-text">✕ {localErrors.confirm}</span>{/if}
+				<div class="actions">
+					<button class="btn btn-primary">Save</button>
+					{#if data.signIn.local.fromApp}<button class="btn" name="off" value="1">Turn off</button>{/if}
 				</div>
-				<div class="field">
-					<label class="label" for="l-pw2">Password again</label>
-					<input class="input" id="l-pw2" name="confirm" type="password" autocomplete="new-password" aria-invalid={!!localErrors.confirm} />
-				</div>
-			</div>
-			{#if localErrors.password}<span class="error-text">✕ {localErrors.password}</span>{/if}
-			{#if localErrors.confirm}<span class="error-text">✕ {localErrors.confirm}</span>{/if}
-			<div class="actions">
-				<button class="btn btn-primary">Save</button>
-				{#if data.signIn.local.fromApp}<button class="btn" name="off" value="1">Turn off</button>{/if}
-			</div>
+			{/if}
 		</form>
 	</section>
 
