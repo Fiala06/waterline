@@ -11,6 +11,10 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
+## 1.26.1 · 2026-12-29
+
+- **Security updates.** Waterline's Docker image now comes with the newest Node 22 and Debian security fixes. Nothing looks or works differently; update your server to get them, and see the version it runs in [Settings › What's new](/settings/changelog).
+
 ## 1.26.0 · 2026-12-08
 
 - **Undo a deleted entry.** Deleting a water test or any other log entry now shows Undo on the toast, which brings it back with its readings and photos; it can be undone for ten minutes: [History](/history).
