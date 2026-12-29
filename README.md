@@ -114,7 +114,7 @@ GitHub Actions also publishes ready-built images (linux/amd64), so you don't hav
 
 To keep it on your network without a domain, set `ORIGIN` to the plain address, e.g. `http://192.168.1.50:3000`, and sign in with the local admin login you create on first start. Google won't accept a plain-HTTP address, and browsers turn off offline logging and the install prompt; everything else works.
 
-**Who can join.** *Server settings › Who can sign in* decides who can make an account with Google: only the admin (the default), the admin and the emails or @domains you list, invited people only (from *People*), or anyone with a Google account. The sign-in page says which, so a visitor knows before trying: anyone can join, new accounts are paused, joining is by invitation, or the server is private; with an address under *About this server*, it adds a private email link to ask for access. Someone turned away sees the same message whether or not they ever had an account. **To pause new accounts** on an open server (a capped beta, say), turn on *Pause new accounts* under *Anyone with a Google account*: everyone who already has an account keeps signing in, as do people an admin invites under *People* or shares a tank with, and nobody else can make one until you turn it off. Switching to *Invited people only* instead would also lock out the people who joined while it was open. The local admin login, and `LOCAL_ADMIN_PASSWORD_HASH` as a way back in, work whatever is chosen.
+**Who can join.** *Server settings › Who can sign in* decides who can make an account with Google (or [another provider](#openid-connect)): only the admin (the default), the admin and the emails or @domains you list, invited people only (from *People*), or anyone with a Google account. The sign-in page says which, so a visitor knows before trying: anyone can join, new accounts are paused, joining is by invitation, or the server is private; with an address under *About this server*, it adds a private email link to ask for access. Someone turned away sees the same message whether or not they ever had an account. **To pause new accounts** on an open server (a capped beta, say), turn on *Pause new accounts* under *Anyone with a Google account*: everyone who already has an account keeps signing in, as do people an admin invites under *People* or shares a tank with, and nobody else can make one until you turn it off. Switching to *Invited people only* instead would also lock out the people who joined while it was open. The local admin login, and `LOCAL_ADMIN_PASSWORD_HASH` as a way back in, work whatever is chosen.
 
 **What stays on a phone or computer.** So it works at the tank without signal, the app keeps the pages and photos you've opened, and entries logged offline until they sync, on that device. It's one person's at a time: signing out clears the pages and photos, another account signing in on the device replaces them, and a session signed out from Server settings › People (or no longer allowed) clears them the next time the device reaches the server. An entry waiting to sync is saved only for the person who logged it. If the server turns one down, the app says why and *Open to fix* puts it back in its form. Anything else done without signal (Mark done, a count change) isn't queued: the app says "You're offline. Not saved." and leaves the page as it was. *Settings › Data › Offline data on this device › Remove* clears all of it, entries still waiting to sync included. A device that stays offline can't hear about a sign-out until it's back online, so on a shared or lost device, use Remove (or sign out) when you can.
 
@@ -134,6 +134,9 @@ Everything else is set in the app. These are the environment variables left, for
 | `BODY_SIZE_LIMIT` | optional | Largest upload. The Docker image sets `64M` so photos fit; outside Docker set it yourself, since Node defaults to 512K |
 | `AUTH_SECRET` / `ENCRYPTION_KEY` | optional | Keys for sign-in sessions and for the stored email and Google passwords. The server makes its own in `/data/keys.json` (readable only by it); set these to keep them outside the data folder. If you set them before, keep them: changing them signs everyone out, and saved passwords need entering again |
 | `LOCAL_ADMIN_PASSWORD_HASH` | optional | A way back in if the admin password is lost: create one with `hash-password` in the container's console (or `npm run hash-password`); it opens the local admin login alongside the password set in the app |
+| `AUTH_OIDC_ISSUER` / `AUTH_OIDC_ID` / `AUTH_OIDC_SECRET` | optional | Sign-in with [your own OpenID Connect provider](#openid-connect) |
+| `AUTH_OIDC_NAME` | optional | What its button says after "Sign in with" (default `OIDC`) |
+| `AUTH_OIDC_TRUST_EMAIL` | optional | `true` accepts addresses the provider doesn't mark as verified. Only if people can't choose their own address there: accounts are matched by address |
 | `UPDATE_CHECK_URL` | optional | Where the check for new versions looks, e.g. a fork's `https://raw.githubusercontent.com/<you>/waterline/main/CHANGELOG.md` |
 | `STOCK_PHOTOS` | optional | `off` stops species photos from Wikimedia Commons (also a switch in Server settings) |
 | `SPECIES_CARE` | optional | `off` stops the species care data from FishBase (also a switch in Server settings) |
@@ -142,6 +145,18 @@ Everything else is set in the app. These are the environment variables left, for
 | `SPECIES_CARE_URL` | optional | A FishBase snapshot folder to read instead of the latest on Source Cooperative (a mirror, or `file:///…` for tests) |
 
 Servers set up before these settings moved into the app keep working: `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ADMIN_EMAIL`, `ALLOWED_EMAILS`, `OPEN_SIGNUP` and `LOCAL_ADMIN_USERNAME` apply until the same setting is saved in Server settings, and `EMAIL_SCHEDULER=off` and `UPDATE_CHECK=off` still turn those off.
+
+### OpenID Connect
+
+Another OpenID Connect provider can work beside Google sign-in, or instead of it:
+
+1. Create a confidential client there (authorization code, `client_secret_basic`) with the redirect URI `<ORIGIN>/auth/callback/oidc`.
+2. Set `AUTH_OIDC_ISSUER` (exactly as `issuer` in its `/.well-known/openid-configuration`), `AUTH_OIDC_ID` and `AUTH_OIDC_SECRET`.
+3. Set the admin's address there in *Server settings › Who can sign in*, or as `ADMIN_EMAIL` if none is saved.
+
+Its userinfo endpoint has to send `email` and `email_verified: true`. *Who can sign in* applies as it does to Google. People are matched to the account they already have by address, so with both on, trust both to say whose an address is.
+
+To make it the only way in, sign in with it once, then turn the local admin login off in Server settings. If the provider breaks, `LOCAL_ADMIN_PASSWORD_HASH` gets you back in.
 
 ### Unraid
 
@@ -184,7 +199,7 @@ Each person can let an AI assistant, like Claude or ChatGPT, read their tanks, a
 
 ### Security notes
 
-- A new server can only be set up with the setup code from its log, and sign-in is closed by default: only the admin, the people or domains the admin lists, or everyone with a Google account if the admin chooses that.
+- A new server can only be set up with the setup code from its log, and sign-in is closed by default: only the admin, the people or domains the admin lists, or everyone with an account at the sign-in provider if the admin chooses that.
 - The local admin login and the setup code allow 5 failed tries per address every 15 minutes.
 - The Google client secret, email passwords, ntfy access tokens and the Web Push key are stored encrypted, never sent back to the browser.
 - Species care ranges come from [FishBase](https://www.fishbase.org) (CC BY-NC 4.0, non-commercial use): each server downloads the snapshot rfishbase publishes on Source Cooperative, keeps what matches the species list in `/data/species-care.json`, and shows it with FishBase's credit. Nothing of it is in this repository. Turn it off in Server settings, or with `SPECIES_CARE=off`.

@@ -12,14 +12,16 @@
 		{#if data.state === 'pending'}
 			<span class="kicker">Invitation</span>
 			<h1>You're invited</h1>
-			<p>{data.inviter} invited <b>{data.email}</b> to Waterline, an aquarium log, at {data.host}. Sign in with that Google account to accept.</p>
+			<p>{data.inviter} invited <b>{data.email}</b> to Waterline, an aquarium log, at {data.host}. Sign in with that address to accept.</p>
 			{#if data.signedInAs}
 				<p class="banner banner-warn">▲ You're signed in as {data.signedInAs}. Sign out first, then open this link again to accept as {data.email}.</p>
-			{:else if data.google}
-				<form method="POST" action="/signin?/google">
-					<input type="hidden" name="redirectTo" value="/" />
-					<button class="btn btn-primary wide">Sign in with Google to accept</button>
-				</form>
+			{:else if data.providers.length}
+				{#each data.providers as p (p.id)}
+					<form method="POST" action="/signin?/{p.id}">
+						<input type="hidden" name="redirectTo" value="/" />
+						<button class="btn btn-primary wide">Sign in with {p.name} to accept</button>
+					</form>
+				{/each}
 			{:else if data.dev}
 				<form method="POST" action="/signin?/dev">
 					<input type="hidden" name="redirectTo" value="/" />

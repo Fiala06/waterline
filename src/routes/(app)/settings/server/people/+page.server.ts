@@ -10,7 +10,7 @@ import { logger } from '$lib/server/log';
 import { emailConfigured, getServerSettings, MailError, sendMail } from '$lib/server/mail';
 import { inviteEmail } from '$lib/server/mail/templates';
 import { adminCount, listPeople, personFootprint, removePerson, setAdmin, signOutEverywhere } from '$lib/server/people';
-import { signupRules } from '$lib/server/sign-in';
+import { oidcClient, signupRules } from '$lib/server/sign-in';
 import { getUser, requireAdmin } from '$lib/server/users';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -31,7 +31,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 			email: u.email,
 			isAdmin: u.isAdmin,
 			me: u.id === me.id,
-			signIn: KIND[signIn],
+			signIn: signIn === 'oidc' ? (oidcClient()?.name ?? 'OIDC') : KIND[signIn],
 			joined: fmtDateLong(dateInZone(u.createdAt, tz)),
 			lastSeen: u.lastSeenAt ? fmtWhen(u.lastSeenAt, tz) : 'Never',
 			tanks,

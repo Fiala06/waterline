@@ -2,7 +2,8 @@
 // starts Sign in with Google, which accepts the invitation for that address.
 // Nothing is changed on GET: mail scanners open links.
 import { redirect } from '@sveltejs/kit';
-import { devLoginEnabled, googleEnabled } from '../../../auth';
+import { devLoginEnabled } from '../../../auth';
+import { signInProviders } from '$lib/server/sign-in';
 import { readInvite } from '$lib/server/invites';
 import type { PageServerLoad } from './$types';
 
@@ -15,7 +16,7 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 		email: found?.invite.email ?? null,
 		inviter: found?.inviter || 'An admin',
 		host: url.host,
-		google: googleEnabled(),
+		providers: signInProviders(),
 		dev: devLoginEnabled(),
 		signedInAs: locals.user?.email ?? null
 	};

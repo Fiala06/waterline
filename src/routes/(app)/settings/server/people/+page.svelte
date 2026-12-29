@@ -31,13 +31,13 @@
 	<div class="head">
 		<a class="back sub-back" href="/settings/server">‹ Server settings</a>
 		<h1>People</h1>
-		<p class="lede">Everyone on this server, and who's invited. An invitation is an email with an Accept link, good for {data.inviteDays} days, for that address's Google account.</p>
+		<p class="lede">Everyone on this server, and who's invited. An invitation is an email with an Accept link, good for {data.inviteDays} days, for that address only.</p>
 	</div>
 
 	{#if data.mode === 'admin'}
 		<p class="banner banner-warn">▲ Who can sign in is set to Only the admin, so nobody invited can sign in yet. Choose <a href="/settings/server#who-can-sign-in">Invited people only</a> first.</p>
 	{:else if data.mode === 'open'}
-		<p class="hint">Anyone with a Google account can sign in already, so invitations here are just a way to send the link.</p>
+		<p class="hint">Sign-in is open to anyone already, so invitations here are just a way to send the link.</p>
 	{/if}
 
 	<form method="POST" action="?/invite" class="invite" use:enhance={() => async ({ update }) => update({ reset: true })}>
@@ -56,7 +56,7 @@
 					<input class="input mono" readonly value={invited.link} aria-label="Invite link" onfocus={(e) => e.currentTarget.select()} />
 					<button type="button" class="btn" onclick={copy}>{copied ? '✓ Copied' : 'Copy link'}</button>
 				</div>
-				<span class="hint">{invited.sent ? 'Or send them this link yourself. ' : 'Send them this link. '}It works for {data.inviteDays} days, once, for their Google account with this address.</span>
+				<span class="hint">{invited.sent ? 'Or send them this link yourself. ' : 'Send them this link. '}It works for {data.inviteDays} days, once, for an account with this address.</span>
 			</div>
 		{/if}
 	</form>

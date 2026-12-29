@@ -66,14 +66,18 @@ export function isEmailAllowed(email: string): boolean {
  */
 export const maySignIn = (user: Pick<User, 'email'>) => env.AUTH_DEV_LOGIN === 'true' || isEmailAllowed(user.email);
 
+/** Linked to someone else at the same provider. A different provider links again, by the verified address. */
+const issuerOf = (sub: string) => sub.slice(0, sub.indexOf(' ') + 1);
+const linkedElsewhere = (user: User, sub: string) => !!user.googleSub && user.googleSub !== sub && issuerOf(user.googleSub) === issuerOf(sub);
+
 /**
- * True when this email belongs to an account linked to a different Google
- * account, e.g. a work address that was given to someone new.
+ * True when this email belongs to an account linked to a different account at
+ * the same provider, e.g. a work address that was given to someone new.
  */
 export function googleAccountConflict(email: string, googleSub: string): boolean {
 	if (db.select({ id: users.id }).from(users).where(eq(users.googleSub, googleSub)).get()) return false;
 	const byEmail = db.select().from(users).where(eq(users.email, email.trim().toLowerCase())).get();
-	return Boolean(byEmail?.googleSub && byEmail.googleSub !== googleSub);
+	return !!byEmail && linkedElsewhere(byEmail, googleSub);
 }
 
 /**
@@ -199,7 +203,7 @@ function joinAccounts(keep: User, from: User): User {
 			.returning()
 			.get();
 	});
-	logger.info('sign-in', `The admin's Google account ${from.email} joined to the local admin's account`, { userId: keep.id });
+	logger.info('sign-in', `The admin's account ${from.email} joined to the local admin's account`, { userId: keep.id });
 	return joined;
 }
 
@@ -248,11 +252,11 @@ export function upsertUser(input: { email: string; name?: string | null; googleS
 		return user;
 	}
 
-	if (input.googleSub && user.googleSub && user.googleSub !== input.googleSub) {
-		throw new Error('This email belongs to another Google account');
+	if (input.googleSub && linkedElsewhere(user, input.googleSub)) {
+		throw new Error('This email belongs to another account at the provider');
 	}
 	const patch: Partial<User> = {};
-	if (input.googleSub && !user.googleSub) patch.googleSub = input.googleSub;
+	if (input.googleSub && user.googleSub !== input.googleSub) patch.googleSub = input.googleSub;
 	// the Google account's address changed: keep ours in step, unless another account has it
 	if (input.googleSub && user.email !== email && !db.select({ id: users.id }).from(users).where(eq(users.email, email)).get()) {
 		patch.email = email;

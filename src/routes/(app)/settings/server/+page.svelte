@@ -11,12 +11,12 @@
 	let { data, form } = $props();
 
 	// who else may sign in with Google
-	const MODES = [
+	const MODES = $derived([
 		{ value: 'admin', label: 'Only the admin', d: 'Nobody else can sign in' },
 		{ value: 'list', label: 'The admin and these people', d: 'The emails and whole domains you list, and anyone you invite' },
 		{ value: 'invited', label: 'Invited people only', d: 'People you send an invitation to, under People' },
-		{ value: 'open', label: 'Anyone with a Google account', d: 'Anyone who finds this server can make an account' }
-	] as const;
+		{ value: 'open', label: data.signIn.oidc ? `Anyone with an account at ${data.signIn.account}` : 'Anyone with a Google account', d: 'Anyone who finds this server can make an account' }
+	] as const);
 	// each form's refusal (#269); a save comes back as the server's flash, with or without scripts
 	const googleErrors = $derived(refusal(form, 'google').errors);
 	const accessErrors = $derived(refusal(form, 'access').errors);
@@ -197,14 +197,17 @@
 
 		<form method="POST" action="?/saveAccess" class="block access" id="who-can-sign-in" use:enhance={keepValues}>
 			<div class="bhead"><h3>Who can sign in<SectionLink id="who-can-sign-in" label="Who can sign in" /></h3></div>
+			{#if data.signIn.oidc}
+				<p class="hint">Sign-in with {data.signIn.oidc} is on, set by environment variables (AUTH_OIDC_*).</p>
+			{/if}
 			{#if data.signIn.needsAdmin}
-				<p class="banner banner-warn">▲ Enter your own Google account as the admin's, then save, to sign in with Google. Until then it turns you away too.</p>
+				<p class="banner banner-warn">▲ Enter your own {data.signIn.account} account as the admin's, then save, to sign in with {data.signIn.account}. Until then it turns you away too.</p>
 			{/if}
 			{#if data.signIn.accessFromEnv}
 				<p class="hint">Set by environment variables now (ALLOWED_EMAILS, OPEN_SIGNUP). Saving here takes over.</p>
 			{/if}
 			<fieldset>
-				<legend class="label">With a Google account</legend>
+				<legend class="label">With {data.signIn.account}</legend>
 				<div class="rows">
 					{#each MODES as m (m.value)}
 						<label class="row choice">
@@ -245,7 +248,7 @@
 				<span class="switch"><input id="a-share" type="checkbox" name="shareInvites" defaultChecked={data.signIn.shareInvites} /><span></span></span>
 			</div>
 			<div class="field narrow">
-				<label class="label" for="a-admin">Admin's Google account</label>
+				<label class="label" for="a-admin">Admin's {data.signIn.account} account</label>
 				<input
 					class="input"
 					id="a-admin"
@@ -269,7 +272,7 @@
 					<span class="state {data.signIn.local.on ? 'status-ok' : 'status-none'}">{data.signIn.local.on ? '● On' : '○ Off'}</span>
 				</div>
 				<p class="sub">
-					A username and password for the admin, for when Google sign-in is off or not working. Without Google, it's the only way in.{data.signIn.local.fromEnv
+					A username and password for the admin, for when {data.signIn.account} sign-in is off or not working. Without {data.signIn.account}, it's the only way in.{data.signIn.local.fromEnv
 						? ' The password in LOCAL_ADMIN_PASSWORD_HASH works too.'
 						: ''}
 				</p>

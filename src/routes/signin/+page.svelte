@@ -42,19 +42,19 @@
 			{#if error}<p class="banner banner-bad" role="alert">✕ {error}</p>{/if}
 			{#if data.deleted && !error}<p class="banner banner-ok" role="status">✓ Your account and everything in it were deleted.</p>{/if}
 
-			{#if data.google}
-				<form method="POST" action="?/google">
+			{#each data.providers as p (p.id)}
+				<form method="POST" action="?/{p.id}">
 					<input type="hidden" name="redirectTo" value={data.redirectTo} />
-					<button class="google">{@render googleMark()}Sign in with Google</button>
+					<button class="google">{#if p.id === 'google'}{@render googleMark()}{/if}Sign in with {p.name}</button>
 				</form>
-			{:else if !data.dev}
-				<p class="banner banner-warn">▲ Google sign-in isn't set up yet. The admin can turn it on in Settings › Server settings.</p>
-			{/if}
+			{:else}
+				{#if !data.dev}<p class="banner banner-warn">▲ Google sign-in isn't set up yet. The admin can turn it on in Settings › Server settings.</p>{/if}
+			{/each}
 
-			{#if data.google && data.joining}
+			{#if data.joining}
 				<!-- who can join, so a visitor knows before trying (#299); the request goes privately to the admin's contact -->
 				<p class="joining" data-testid="joining">
-					{#if data.joining === 'open'}New here? Signing in with Google makes your account.
+					{#if data.joining === 'open'}New here? Signing in makes your account.
 					{:else if data.joining === 'paused'}New accounts are paused for now. If you already have one, sign in as usual.
 					{:else if data.joining === 'invite'}New keepers join by invitation.
 					{:else}This server is private: only its owner signs in.{/if}

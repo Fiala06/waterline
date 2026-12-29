@@ -3,6 +3,7 @@
 // AUTH_GOOGLE_SECRET, ADMIN_EMAIL, ALLOWED_EMAILS, OPEN_SIGNUP,
 // LOCAL_ADMIN_PASSWORD_HASH, LOCAL_ADMIN_USERNAME) until the same setting is
 // saved in the app. LOCAL_ADMIN_PASSWORD_HASH always works, as a way back in.
+// Another OpenID Connect provider (AUTH_OIDC_*) is set in the environment only.
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
 import { db } from './db';
@@ -26,6 +27,18 @@ export function googleClient(): { clientId: string; clientSecret: string; from: 
 	if (s.googleClientId && secret) return { clientId: s.googleClientId, clientSecret: secret, from: 'app' };
 	if (env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET) return { clientId: env.AUTH_GOOGLE_ID, clientSecret: env.AUTH_GOOGLE_SECRET, from: 'env' };
 	return null;
+}
+
+/** Another OpenID Connect provider, from the environment, once its issuer, ID and secret are all set. */
+export function oidcClient(): { issuer: string; clientId: string; clientSecret: string; name: string } | null {
+	const [issuer, clientId, clientSecret, name] = [env.AUTH_OIDC_ISSUER, env.AUTH_OIDC_ID, env.AUTH_OIDC_SECRET, env.AUTH_OIDC_NAME].map((v) => v?.trim() ?? '');
+	return issuer && clientId && clientSecret ? { issuer, clientId, clientSecret, name: name || 'OIDC' } : null;
+}
+
+/** The providers people can sign in with, for the buttons. */
+export function signInProviders(): { id: 'google' | 'oidc'; name: string }[] {
+	const oidc = oidcClient();
+	return [...(googleClient() ? [{ id: 'google' as const, name: 'Google' }] : []), ...(oidc ? [{ id: 'oidc' as const, name: oidc.name }] : [])];
 }
 
 /** The local admin login: its username, and each password that opens it (the app's, and LOCAL_ADMIN_PASSWORD_HASH). */
@@ -56,20 +69,23 @@ export function shareMayInvite(sharer: { isAdmin: boolean }): boolean {
 
 /**
  * How someone new gets an account here, for the sign-in page (#299): anyone
- * with Google, nobody new for now, by invitation, or nobody but the admin.
- * Null when Google sign-in isn't set up, since then nobody new can sign in at all.
+ * with an account at a provider, nobody new for now, by invitation, or nobody but the admin.
+ * Null when no provider is set up, since then nobody new can sign in at all.
  */
 export function joining(): 'open' | 'paused' | 'invite' | 'private' | null {
-	if (!googleClient()) return null;
+	if (!signInProviders().length) return null;
 	const s = getServerSettings();
 	const { mode } = signupRules(s);
 	if (mode === 'open') return s.signupPaused ? 'paused' : 'open';
 	return mode === 'admin' ? 'private' : 'invite';
 }
 
-/** An admin could sign in with Google: it's set up, for the admin's address or an admin who signed in with it before. */
-export function googleAdminPossible(): boolean {
-	if (!googleClient()) return false;
+/** An admin could sign in with Google or the other provider: it's set up, for the admin's address or an admin who signed in with it before. */
+export function providerAdminPossible(): boolean {
+	const google = !!googleClient();
+	const oidc = oidcClient();
+	if (!google && !oidc) return false;
 	if (adminEmail()) return true;
-	return !!db.select({ id: users.id }).from(users).where(and(eq(users.isAdmin, true), isNotNull(users.googleSub))).get();
+	const admins = db.select({ sub: users.googleSub }).from(users).where(and(eq(users.isAdmin, true), isNotNull(users.googleSub))).all();
+	return admins.some(({ sub }) => (sub!.includes(' ') ? !!oidc && sub!.startsWith(`${oidc.issuer} `) : google));
 }

@@ -6,7 +6,7 @@ All measurements are stored metric (L, °C, cm, hardness in dGH); timestamps are
 
 ```
 ── People ─────────────────────────────────────────────────────────────────────
-users            id, google_sub?, email, display_name, is_admin,
+users            id, google_sub? (or "<issuer> <sub>" from another provider), email, display_name, is_admin,
                  unit_system(imperial|metric: volume and length), hardness_unit(dgh|ppm),
                  temp_unit?(f|c; null follows unit_system), time_zone,
                  theme(system|dark|light), currency (ISO 4217), setup_done,
