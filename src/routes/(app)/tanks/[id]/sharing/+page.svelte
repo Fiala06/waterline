@@ -64,7 +64,7 @@
 					<input class="input mono" readonly value={invited.link ?? ''} aria-label="Invite link" onfocus={(e) => e.currentTarget.select()} />
 					<button type="button" class="btn" onclick={copy}>{copied ? '✓ Copied' : 'Copy invite link'}</button>
 				</div>
-				<span class="hint">{invited.sent ? 'Or send them this link yourself. ' : ''}It works for {data.inviteDays} days, for their {data.account} account with this address.</span>
+				<span class="hint">{invited.sent ? 'Or send them this link yourself. ' : ''}It works for {data.inviteDays} days, for an account with this address.</span>
 			</div>
 		{/if}
 	</form>

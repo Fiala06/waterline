@@ -11,7 +11,7 @@ A release heading is `## <version> · <date>`, with the version in `package.json
 
 ## Unreleased
 
-- **Sign in with your own provider.** A server can offer sign-in with Pocket ID, Authentik, Keycloak or another OpenID Connect provider, beside Google or instead of it, and can turn Google sign-in and the local admin login off. The server's owner sets it up with environment variables (the README has the steps), and it shows under [Settings › Server settings › Sign-in](/settings/server#sign-in).
+- **Sign in with your own provider.** A server can offer sign-in with any OpenID Connect provider, beside Google or instead of it. The server's owner sets it up with environment variables (the README has the steps).
 
 ## 1.26.0 · 2026-12-08
 

@@ -1,9 +1,9 @@
 import { fail, isRedirect, redirect } from '@sveltejs/kit';
-import { devLoginEnabled, googleEnabled, localAdminEnabled, oidcEnabled, signInWith } from '../../auth';
+import { devLoginEnabled, localAdminEnabled, signInWith } from '../../auth';
 import { loginBlockedMinutes, loginSucceeded, loginWaitSeconds, recordLoginFailure } from '$lib/server/rate-limit';
 import { safeReturn } from '$lib/server/redirect';
 import { setupNeeded } from '$lib/server/setup';
-import { accountName, googleOff, joining, oidcClient } from '$lib/server/sign-in';
+import { joining, signInProviders } from '$lib/server/sign-in';
 import { getServerSettings } from '$lib/server/mail';
 import { logger } from '$lib/server/log';
 import type { Actions, PageServerLoad } from './$types';
@@ -12,16 +12,13 @@ export const load: PageServerLoad = ({ url }) => {
 	// a new server: first, the admin login
 	if (setupNeeded()) redirect(303, '/first-run');
 	const error = url.searchParams.get('error');
+	const providers = signInProviders();
 	return {
-		google: googleEnabled(),
-		googleOff: googleOff(),
-		// another OpenID Connect provider, by its name
-		oidc: oidcClient()?.name ?? null,
-		account: accountName(),
+		providers,
 		local: localAdminEnabled(),
 		dev: devLoginEnabled(),
-		// Without Google or another provider the local admin form is the only way in, so show it on phones too.
-		showLocal: url.searchParams.has('local') || !(googleEnabled() || oidcEnabled()),
+		// Without a provider the local admin form is the only way in, so show it on phones too.
+		showLocal: url.searchParams.has('local') || !providers.length,
 		host: url.host,
 		redirectTo: safeReturn(url.searchParams.get('redirectTo')),
 		// how someone new gets an account here, and the admin's private address to ask for one (#299)
@@ -35,7 +32,7 @@ export const load: PageServerLoad = ({ url }) => {
 			? error === 'CredentialsSignin'
 				? 'Wrong username or password.'
 				: error === 'AccessDenied'
-					? `This ${accountName()} account isn't allowed on this server. Ask the server owner to add it or send you an invitation.`
+					? "This account isn't allowed on this server. Ask the server owner to add it or send you an invitation."
 					: "Couldn't sign you in. Try again."
 			: null
 	};

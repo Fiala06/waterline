@@ -2,9 +2,9 @@
 // in with Google to accept. Signed in as that address already, it's accepted
 // here and the tank opens. Nothing changes on GET: mail scanners open links.
 import { redirect } from '@sveltejs/kit';
-import { devLoginEnabled, googleEnabled } from '../../../auth';
+import { devLoginEnabled } from '../../../auth';
+import { signInProviders } from '$lib/server/sign-in';
 import { acceptMemberInvites, readMemberToken } from '$lib/server/members';
-import { accountName, oidcClient } from '$lib/server/sign-in';
 import { logger } from '$lib/server/log';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,9 +18,7 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 		tankName: found?.tank.name ?? null,
 		role: found?.member.role ?? null,
 		host: url.host,
-		google: googleEnabled(),
-		oidc: oidcClient()?.name ?? null,
-		account: accountName(),
+		providers: signInProviders(),
 		dev: devLoginEnabled(),
 		signedInAs: locals.user?.email ?? null,
 		// signed in as the invited address: Accept is one tap

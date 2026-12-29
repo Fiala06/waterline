@@ -66,31 +66,19 @@ export function isEmailAllowed(email: string): boolean {
  */
 export const maySignIn = (user: Pick<User, 'email'>) => env.AUTH_DEV_LOGIN === 'true' || isEmailAllowed(user.email);
 
+/** Linked to someone else at the same provider. A different provider links again, by the verified address. */
+const issuerOf = (sub: string) => sub.slice(0, sub.indexOf(' ') + 1);
+const linkedElsewhere = (user: User, sub: string) => !!user.googleSub && user.googleSub !== sub && issuerOf(user.googleSub) === issuerOf(sub);
+
 /**
- * True when this email belongs to an account linked to a different Google
- * account, e.g. a work address that was given to someone new.
+ * True when this email belongs to an account linked to a different account at
+ * the same provider, e.g. a work address that was given to someone new.
  */
 export function googleAccountConflict(email: string, googleSub: string): boolean {
 	if (db.select({ id: users.id }).from(users).where(eq(users.googleSub, googleSub)).get()) return false;
 	const byEmail = db.select().from(users).where(eq(users.email, email.trim().toLowerCase())).get();
-	return Boolean(byEmail?.googleSub && byEmail.googleSub !== googleSub);
+	return !!byEmail && linkedElsewhere(byEmail, googleSub);
 }
-
-/** An account at the OpenID Connect provider, as users.oidc_id keeps it: a `sub` is only unique within its issuer. */
-export const oidcIdOf = (issuer: string, sub: string) => `${issuer} ${sub}`;
-
-/**
- * The same for the OpenID Connect provider. An account linked at another
- * issuer isn't a conflict: the server moved to a new provider, and the address
- * links it again.
- */
-export function oidcAccountConflict(email: string, oidcId: string): boolean {
-	if (db.select({ id: users.id }).from(users).where(eq(users.oidcId, oidcId)).get()) return false;
-	const byEmail = db.select().from(users).where(eq(users.email, email.trim().toLowerCase())).get();
-	return !!byEmail && oidcTaken(byEmail, oidcId);
-}
-
-const oidcTaken = (user: Pick<User, 'oidcId'>, oidcId: string) => !!user.oidcId && user.oidcId !== oidcId && user.oidcId.split(' ')[0] === oidcId.split(' ')[0];
 
 /**
  * What happens to each column that points at an account when two accounts
@@ -207,9 +195,8 @@ function joinAccounts(keep: User, from: User): User {
 			.set({
 				email: from.email,
 				googleSub: from.googleSub,
-				oidcId: from.oidcId,
 				isAdmin: true,
-				// the local admin login's "Admin" gives way to their name at the provider
+				// the local admin login's "Admin" gives way to their name on Google
 				...(keep.displayName === 'Admin' && from.displayName ? { displayName: from.displayName } : {})
 			})
 			.where(eq(users.id, keep.id))
@@ -221,22 +208,20 @@ function joinAccounts(keep: User, from: User): User {
 }
 
 /**
- * Find or create the user for a sign-in. Google and OpenID Connect users are matched by
- * their stable `sub` first, then by email (so the local admin login and Google share
+ * Find or create the user for a sign-in. Google users are matched by their
+ * stable `sub` first, then by email (so the local admin login and Google share
  * one account when ADMIN_EMAIL matches). The admin's Google account, the first
  * time it's used, takes over the local admin's account from before it was set
  * (admin@localhost), so the admin's tanks come with them.
  */
-export function upsertUser(input: { email: string; name?: string | null; googleSub?: string | null; oidcId?: string | null }): User {
+export function upsertUser(input: { email: string; name?: string | null; googleSub?: string | null }): User {
 	const email = input.email.trim().toLowerCase();
 	const isAdmin = email === adminEmail() || email === LOCAL_ADMIN_FALLBACK_EMAIL;
 
 	let user =
 		(input.googleSub
 			? db.select().from(users).where(eq(users.googleSub, input.googleSub)).get()
-			: input.oidcId
-				? db.select().from(users).where(eq(users.oidcId, input.oidcId)).get()
-				: undefined) ?? db.select().from(users).where(eq(users.email, email)).get();
+			: undefined) ?? db.select().from(users).where(eq(users.email, email)).get();
 
 	// the local admin's account from before the admin's Google account was set:
 	// nobody can sign in to it any more, so it becomes the admin's
@@ -244,7 +229,7 @@ export function upsertUser(input: { email: string; name?: string | null; googleS
 		const local = db
 			.select()
 			.from(users)
-			.where(and(eq(users.email, LOCAL_ADMIN_FALLBACK_EMAIL), isNull(users.googleSub), isNull(users.oidcId)))
+			.where(and(eq(users.email, LOCAL_ADMIN_FALLBACK_EMAIL), isNull(users.googleSub)))
 			.get();
 		if (local && !user) user = db.update(users).set({ email }).where(eq(users.id, local.id)).returning().get();
 		else if (local && user && user.id !== local.id) user = joinAccounts(local, user);
@@ -257,7 +242,6 @@ export function upsertUser(input: { email: string; name?: string | null; googleS
 				email,
 				displayName: input.name?.trim() || email.split('@')[0],
 				googleSub: input.googleSub ?? null,
-				oidcId: input.oidcId ?? null,
 				isAdmin,
 				// nothing new to them yet
 				seenVersion: VERSION
@@ -268,15 +252,13 @@ export function upsertUser(input: { email: string; name?: string | null; googleS
 		return user;
 	}
 
-	if (input.googleSub && user.googleSub && user.googleSub !== input.googleSub) {
-		throw new Error('This email belongs to another Google account');
+	if (input.googleSub && linkedElsewhere(user, input.googleSub)) {
+		throw new Error('This email belongs to another account at the provider');
 	}
-	if (input.oidcId && oidcTaken(user, input.oidcId)) throw new Error('This email belongs to another account at the sign-in provider');
 	const patch: Partial<User> = {};
-	if (input.googleSub && !user.googleSub) patch.googleSub = input.googleSub;
-	if (input.oidcId && user.oidcId !== input.oidcId) patch.oidcId = input.oidcId;
-	// the account's address there changed: keep ours in step, unless another account has it
-	if ((input.googleSub || input.oidcId) && user.email !== email && !db.select({ id: users.id }).from(users).where(eq(users.email, email)).get()) {
+	if (input.googleSub && user.googleSub !== input.googleSub) patch.googleSub = input.googleSub;
+	// the Google account's address changed: keep ours in step, unless another account has it
+	if (input.googleSub && user.email !== email && !db.select({ id: users.id }).from(users).where(eq(users.email, email)).get()) {
 		patch.email = email;
 	}
 	if (isAdmin && !user.isAdmin) patch.isAdmin = true;

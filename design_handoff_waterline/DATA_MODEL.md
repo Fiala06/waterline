@@ -6,7 +6,7 @@ All measurements are stored metric (L, °C, cm, hardness in dGH); timestamps are
 
 ```
 ── People ─────────────────────────────────────────────────────────────────────
-users            id, google_sub?, oidc_id? ("<issuer> <sub>"), email, display_name, is_admin,
+users            id, google_sub? (or "<issuer> <sub>" from another provider), email, display_name, is_admin,
                  unit_system(imperial|metric: volume and length), hardness_unit(dgh|ppm),
                  temp_unit?(f|c; null follows unit_system), time_zone,
                  theme(system|dark|light), currency (ISO 4217), setup_done,
@@ -17,7 +17,7 @@ users            id, google_sub?, oidc_id? ("<issuer> <sub>"), email, display_na
                  sessions from before are no longer good), created_at
 invites          id, email, token_hash, invited_by?, created_at, expires_at (7 days),
                  accepted_at?, accepted_user_id?, revoked_at? (an invitation to the server;
-                 accepted by signing in with Google or the server's other provider as that address; revoking locks it out)
+                 accepted by signing in with Google as that address; revoking locks it out)
 notification_prefs user_id, task_reminders, overdue_alerts, out_of_range_alerts,
                  delivery(individual|daily|weekly), lead_days, send_time,
                  notify_email?, unsubscribed_at? (those three switches are email's);

@@ -13,7 +13,6 @@ let server: ChildProcess;
 let provider: Server;
 let base = '';
 let dir = '';
-let log = '';
 let who: Record<string, unknown> = {};
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -80,63 +79,44 @@ test.beforeAll(async ({ browserName: _ }, info) => {
 			AUTH_OIDC_ISSUER: issuer,
 			AUTH_OIDC_ID: 'waterline',
 			AUTH_OIDC_SECRET: 'a-secret',
-			AUTH_OIDC_NAME: 'Pocket ID',
-			ADMIN_EMAIL: 'owner@example.com',
-			GOOGLE_SIGN_IN: 'off',
-			LOCAL_ADMIN_LOGIN: 'off'
+			ADMIN_EMAIL: 'owner@example.com'
 		},
-		stdio: ['ignore', 'pipe', 'pipe']
+		stdio: 'ignore'
 	});
-	server.stdout!.on('data', (d) => (log += d));
-	server.stderr!.on('data', (d) => (log += d));
 	await expect.poll(async () => fetch(`${base}/signin`).then((r) => r.status).catch(() => 0), { timeout: 20_000 }).toBe(200);
 });
 
-test.afterAll(() => {
-	server?.kill();
+test.afterAll(async () => {
+	const gone = new Promise((ok) => server.once('exit', ok));
+	server.kill();
+	await gone;
 	provider?.close();
 	rmSync(dir, { recursive: true, force: true });
 });
 
-async function signIn(page: Page) {
+async function signIn(page: Page, as: Record<string, unknown>) {
+	who = as;
 	await page.goto(`${base}/signin`);
-	await page.getByRole('button', { name: 'Sign in with Pocket ID' }).click();
+	await page.getByRole('button', { name: 'Sign in with OIDC' }).click();
 }
 
-test('only the provider is offered, with no setup code', async ({ page }) => {
-	await page.goto(`${base}/`);
-	await expect(page).toHaveURL(`${base}/signin`);
-	await expect(page.getByRole('button', { name: 'Sign in with Pocket ID' })).toBeVisible();
-	await expect(page.getByRole('button', { name: /Google|Local admin/ })).toHaveCount(0);
-	await expect(page.locator('.banner')).toHaveCount(0);
-	// nor by posting to the endpoints the others use
-	const local = await page.request.post(`${base}/auth/callback/local`, { headers: { origin: base }, form: { username: 'admin', password: 'x' }, maxRedirects: 0 });
-	expect(local.headers()['set-cookie'] ?? '').not.toMatch(/session-token=[^;]/);
-});
-
 test('people not allowed here, and addresses the provider has not verified, are refused', async ({ page }) => {
-	who = { sub: 'u-2', email: 'stranger@example.com', email_verified: true };
-	await signIn(page);
-	await expect(page.getByRole('alert')).toContainText("This Pocket ID account isn't allowed on this server.");
-	who = { sub: 'u-3', email: 'owner@example.com', email_verified: false };
-	await signIn(page);
-	await expect(page.getByRole('alert')).toBeVisible();
-	who = { sub: 'u-4', email: 'admin@localhost', email_verified: true };
-	await signIn(page);
-	await expect(page.getByRole('alert')).toBeVisible();
-	expect(log).toContain("doesn't say the email address is verified");
+	for (const as of [
+		{ sub: 'u-2', email: 'stranger@example.com', email_verified: true },
+		{ sub: 'u-3', email: 'owner@example.com', email_verified: false },
+		{ sub: 'u-3', email: 'owner@example.com' },
+		{ sub: 'u-4', email: 'admin@localhost', email_verified: true }
+	]) {
+		await signIn(page, as);
+		await expect(page.getByRole('alert')).toContainText("This account isn't allowed on this server.");
+	}
 });
 
-test('the admin signs in, and sees how sign-in is set up', async ({ page }) => {
-	who = { sub: 'u-1', email: 'Owner@example.com', email_verified: true, name: 'Olive Owner' };
-	await signIn(page);
+test('the admin signs in with no setup code, and sees the provider in Server settings', async ({ page }) => {
+	await signIn(page, { sub: 'u-1', email: 'Owner@example.com', email_verified: 'true', name: 'Olive Owner' });
 	await expect(page).toHaveURL(`${base}/setup`);
 	await page.getByRole('button', { name: 'Continue to first tank' }).click();
 	await page.goto(`${base}/settings/server`);
-	await expect(page.getByRole('heading', { name: 'Sign in with Pocket ID' })).toBeVisible();
-	await expect(page.getByText(`${base}/auth/callback/oidc`)).toBeVisible();
-	await expect(page.getByText('Turned off by GOOGLE_SIGN_IN=off in the environment')).toBeVisible();
-	await expect(page.getByText('Turned off by LOCAL_ADMIN_LOGIN=off in the environment.')).toBeVisible();
-	await page.goto(`${base}/settings/server/people`);
-	await expect(page.getByText('Pocket ID', { exact: false }).first()).toBeVisible();
+	await expect(page.getByText('Sign-in with OIDC is on')).toBeVisible();
+	await expect(page.getByLabel("Admin's OIDC account")).toBeVisible();
 });

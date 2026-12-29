@@ -1,5 +1,5 @@
 // First start: while nobody could sign in as the admin (no local admin password,
-// and no Google or other provider's sign-in for an admin's account), a one-time setup code, printed
+// and no provider's sign-in for an admin's account), a one-time setup code, printed
 // in the server's log and kept in DATA_DIR/setup-code.txt, lets the owner create
 // the admin login at /first-run. Only someone who can see the server has it.
 import { randomInt, timingSafeEqual } from 'node:crypto';
@@ -12,7 +12,7 @@ import { serverSettings } from './db/schema';
 import { dataDir } from './instance';
 import { getServerSettings } from './mail';
 import { hashPassword } from './password';
-import { localAdminLogin, localAdminOff, providerAdminPossible } from './sign-in';
+import { providerAdminPossible, localAdminLogin } from './sign-in';
 
 /** no 0/O or 1/I, so it reads back from a log without mistakes */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -23,8 +23,6 @@ const codeFile = () => join(dataDir(), 'setup-code.txt');
 export function setupNeeded(): boolean {
 	// the tests' sign-in lets anyone in as anyone, the admin too
 	if (env.AUTH_DEV_LOGIN === 'true') return false;
-	// LOCAL_ADMIN_LOGIN=off: the login this makes couldn't be used (checkAuthConfig says what to set instead)
-	if (localAdminOff()) return false;
 	return !localAdminLogin() && !providerAdminPossible();
 }
 

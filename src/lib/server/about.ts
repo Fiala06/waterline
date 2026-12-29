@@ -21,8 +21,7 @@ export function aboutServer() {
 	if (googleClient())
 		services.push({ name: 'Google sign-in', what: 'Signing in with Google gives this server your name, email address and profile photo. It never sees your Google password.' });
 	const oidc = oidcClient();
-	if (oidc)
-		services.push({ name: `Sign-in with ${oidc.name}`, what: `Signing in at ${new URL(oidc.issuer).host} gives this server your name and email address. It never sees your password there.` });
+	if (oidc) services.push({ name: `${oidc.name} sign-in`, what: `Signing in with ${oidc.name} (${oidc.issuer}) gives this server your name and email address. It never sees your password there.` });
 	if (email === 'mailgun')
 		services.push({ name: `Mailgun (${s.mailgunRegion === 'eu' ? 'EU' : 'US'} region)`, what: 'Sends the emails you choose: reminders, alerts, digests and invitations, with your email address and what the email is about.' });
 	else if (email === 'smtp') services.push({ name: 'An email server (SMTP)', what: 'Sends the emails you choose: reminders, alerts, digests and invitations, with your email address and what the email is about.' });

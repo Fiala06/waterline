@@ -10,11 +10,11 @@ import { logger } from '$lib/server/log';
 import { emailConfigured, getServerSettings, MailError, sendMail } from '$lib/server/mail';
 import { inviteEmail } from '$lib/server/mail/templates';
 import { adminCount, listPeople, personFootprint, removePerson, setAdmin, signOutEverywhere } from '$lib/server/people';
-import { accountName, oidcClient, signupRules } from '$lib/server/sign-in';
+import { oidcClient, signupRules } from '$lib/server/sign-in';
 import { getUser, requireAdmin } from '$lib/server/users';
 import type { Actions, PageServerLoad } from './$types';
 
-const KIND = { oidc: 'Single sign-on', google: 'Google', local: 'Local admin login', invited: 'Invited', none: '—' } as const;
+const KIND = { google: 'Google', local: 'Local admin login', invited: 'Invited', none: '—' } as const;
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	const me = requireAdmin(locals);
@@ -23,7 +23,6 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	const admins = adminCount();
 	return {
 		mode: rules.mode,
-		account: accountName(),
 		emailOn: emailConfigured(),
 		inviteDays: INVITE_DAYS,
 		people: listPeople().map(({ user: u, tanks, signIn }) => ({
@@ -32,7 +31,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 			email: u.email,
 			isAdmin: u.isAdmin,
 			me: u.id === me.id,
-			signIn: (signIn === 'oidc' && oidcClient()?.name) || KIND[signIn],
+			signIn: signIn === 'oidc' ? (oidcClient()?.name ?? 'OIDC') : KIND[signIn],
 			joined: fmtDateLong(dateInZone(u.createdAt, tz)),
 			lastSeen: u.lastSeenAt ? fmtWhen(u.lastSeenAt, tz) : 'Never',
 			tanks,
@@ -62,7 +61,6 @@ async function sendInvite(origin: string, to: string, token: string, inviter: st
 	const mail = inviteEmail({
 		host,
 		inviter,
-		account: accountName(),
 		acceptUrl: `${origin}/invite/${token}`,
 		expires: fmtDateLong(new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString().slice(0, 10)),
 		footer: { reason: `An admin of ${host} invited you.`, settingsUrl: `${origin}/signin`, settingsLabel: 'Sign in', unsubscribeUrl: null, host }
