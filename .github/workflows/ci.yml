@@ -48,6 +48,7 @@ jobs:
       minor: ${{ steps.version.outputs.minor }}
       new: ${{ steps.version.outputs.new }}
       full: ${{ steps.version.outputs.full }}
+      today: ${{ steps.version.outputs.today }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: version
@@ -69,6 +70,8 @@ jobs:
             full=false
           fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
+          # one date for the whole run, so the image published is the one scanned
+          echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           echo "Version $v: release $new, full set $full" >> "$GITHUB_STEP_SUMMARY"
 
   check:
@@ -194,6 +197,8 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
+          build-args: |
+            DEBIAN_FIXES_AS_OF=${{ needs.plan.outputs.today }}
           push: false
           load: true
           tags: waterline:ci
@@ -267,6 +272,8 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
+          build-args: |
+            DEBIAN_FIXES_AS_OF=${{ needs.plan.outputs.today }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

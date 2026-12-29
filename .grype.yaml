@@ -14,4 +14,4 @@ ignore:
       name: "@sveltejs/kit"
     # why: a DoS in remote functions' form parsing; Waterline has no remote functions (no *.remote.ts,
     # nothing from $app/server), and the only fix is Kit 3.1.1+, a major upgrade. As in
-    # .github/security/npm-audit-allow.json; look again 2026-12-17
+    # .github/security/npm-audit-allow.json; look again 2027-03-31

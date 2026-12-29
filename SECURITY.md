@@ -30,7 +30,7 @@ Turn on **secret scanning** and **push protection** in the repository's Settings
 What builds a release is fixed, not whatever a tag points to that day (#109):
 
 - **GitHub Actions** are pinned to a full commit, with the release beside it: `actions/checkout@3d3c42e… # v7.0.1`.
-- **The Docker base image** is pinned to a digest: `node:22-bookworm-slim@sha256:c3de60b…`, in both stages of the Dockerfile.
+- **The Docker base image** is pinned to a digest: `node:22-bookworm-slim@sha256:c88745c…`, in both stages of the Dockerfile. Debian's own fixes since that image are installed on top; CI passes the build's date (`DEBIAN_FIXES_AS_OF`), so its layer cache can't hold back newer ones.
 
 [Dependabot](.github/dependabot.yml) keeps them current: each week it opens a pull request when an action has a new release (the commit and the comment change together) or when `node:22-bookworm-slim` is rebuilt with fixes (a new digest). CI runs on it like any other change, the image scan included; merge it once it's green. Node's odd-numbered versions, which are short-lived, aren't offered.
 
